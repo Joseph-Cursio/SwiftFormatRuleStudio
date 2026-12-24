@@ -13,13 +13,13 @@ public typealias SwiftFormatCommandRunner = @Sendable ([String]) async throws ->
 /// Checks whether a file exists at a path. Injected in tests.
 public typealias SwiftFormatFileExists = @Sendable (String) async -> Bool
 
-/// The result of a `swiftformat --lint` run: the machine-readable reporter output
-/// (stdout) plus SwiftFormat's human run summary (stderr), which carries the
-/// `N/M files require formatting` counts the JSON reporter omits.
+/// The result of a `swiftformat --lint` run: its findings, plus SwiftFormat's human
+/// run summary, which carries the `N/M files require formatting` counts.
 nonisolated public struct LintRun: Sendable, Equatable {
-    /// stdout — e.g. the `--reporter json` payload.
+    /// The findings, as the JSON array `--reporter json` would write. A backend makes it
+    /// from the printed findings instead: see `LintTranscript`.
     public let reporterOutput: String
-    /// stderr — the run summary line(s).
+    /// The rest of stderr — the run summary line(s).
     public let summary: String
 
     public init(reporterOutput: String, summary: String) {
@@ -46,8 +46,9 @@ nonisolated public protocol SwiftFormatCLIProtocol: Sendable {
     /// Formats `source` by piping it through `swiftformat <arguments>` (where
     /// `arguments` should begin with `stdin`), returning the formatted result.
     func format(source: String, arguments: [String]) async throws -> String
-    /// Runs `swiftformat <path> <arguments>` (for `--lint --reporter json`),
-    /// returning stdout (reporter output) and stderr (run summary).
+    /// Runs `swiftformat <path> <arguments>` (for `--lint`), returning the findings as
+    /// JSON, and the run summary. It needs no `--reporter`, and ignores one: SwiftFormat's
+    /// reporters lose findings, or crash, on a folder.
     func lint(path: String, arguments: [String]) async throws -> LintRun
 }
 
@@ -157,9 +158,13 @@ public actor SwiftFormatCLIActor: SwiftFormatCLIProtocol {
     }
 
     public func lint(path: String, arguments: [String]) async throws -> LintRun {
-        try await mapping {
-            let result = try await tool.run(arguments: [path] + arguments)
-            return LintRun(reporterOutput: result.stdoutString, summary: result.stderrString)
+        do {
+            let result = try await mapping {
+                try await tool.run(arguments: LintTranscript.arguments(path: path, arguments))
+            }
+            return try LintTranscript.lintRun(from: result.stderrString)
+        } catch let error as SwiftFormatError {
+            throw LintTranscript.withoutFindings(error)
         }
     }
 

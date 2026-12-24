@@ -22,7 +22,7 @@ private struct RawLintFinding: Decodable {
     }
 }
 
-/// Parses the JSON output of `swiftformat --lint --reporter json` into findings.
+/// Parses findings in the JSON form of `swiftformat --lint --reporter json`.
 ///
 /// Each entry is `{ "file", "line", "reason", "rule_id" }`. Malformed entries are
 /// skipped; invalid JSON yields an empty array.

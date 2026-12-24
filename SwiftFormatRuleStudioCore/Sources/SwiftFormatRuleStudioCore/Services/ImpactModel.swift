@@ -62,10 +62,10 @@ public final class ImpactModel {
     /// The arguments passed to `swiftformat <path>` for the scan.
     ///
     /// No `--quiet`: we want SwiftFormat's `N/M files require formatting` summary
-    /// on stderr (for the files-checked count). The JSON reporter still writes the
-    /// findings to stdout, so dropping `--quiet` doesn't affect parsing.
+    /// (for the files-checked count). No `--reporter` either: the backend returns the
+    /// findings as JSON without one.
     var scanArguments: [String] {
-        var arguments = ["--lint", "--reporter", "json"]
+        var arguments = ["--lint"]
         arguments += configIsolation.arguments
         if let swiftVersion, !swiftVersion.isEmpty {
             arguments += ["--swift-version", swiftVersion]

@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import os
 // SwiftFormat is a Swift 5-language-mode module whose CLI hooks (`CLI.print`,
 // `CLI.readLine`) are non-isolated global `var`s, which Swift 6 rejects outright.
 // `@preconcurrency` accepts them; `runLocked` below supplies the serialization
@@ -16,7 +17,7 @@ import Foundation
 ///
 /// This is not a reimplementation of the CLI: it *is* the CLI, linked in and
 /// called directly, with `CLI.print` capturing what would have been stdout/stderr.
-/// The output is byte-identical to the subprocess for every surface the app uses,
+/// The output is that of the subprocess for every surface the app uses,
 /// so `RuleListParser`, `OptionsParser`, `RuleInfoParser`, and `LintReportParser`
 /// all keep working against it unchanged (`SwiftFormatBackendParityTests`).
 ///
@@ -89,8 +90,11 @@ public actor SwiftFormatInProcessActor: SwiftFormatCLIProtocol {
     }
 
     public func lint(path: String, arguments: [String]) throws -> LintRun {
-        let result = try run([path] + arguments)
-        return LintRun(reporterOutput: result.stdout, summary: result.stderr)
+        do {
+            return try LintTranscript.lintRun(from: run(LintTranscript.arguments(path: path, arguments)).stderr)
+        } catch let error as SwiftFormatError {
+            throw LintTranscript.withoutFindings(error)
+        }
     }
 
     // MARK: - Execution
@@ -125,6 +129,9 @@ public actor SwiftFormatInProcessActor: SwiftFormatCLIProtocol {
     /// stdout; `.info` / `.success` / `.error` / `.warning` go to stderr. Getting
     /// this wrong is what makes output *look* like the CLI's while differing —
     /// e.g. the "Running SwiftFormat..." banner landing in the parsed payload.
+    ///
+    /// The streams have a lock of their own, because a run over a folder prints from the
+    /// several threads it lints on. The real tool prints on a serial queue for that reason.
     nonisolated private static func runLocked(
         arguments: [String],
         stdin: String?,
@@ -133,13 +140,12 @@ public actor SwiftFormatInProcessActor: SwiftFormatCLIProtocol {
         cliLock.lock()
         defer { cliLock.unlock() }
 
-        var stdout = ""
-        var stderr = ""
+        let streams = OSAllocatedUnfairLock(initialState: (stdout: "", stderr: ""))
         CLI.print = { message, type in
             switch type {
-            case .content: stdout += message + "\n"
-            case .raw: stdout += message
-            case .info, .success, .error, .warning: stderr += message + "\n"
+            case .content: streams.withLock { $0.stdout += message + "\n" }
+            case .raw: streams.withLock { $0.stdout += message }
+            case .info, .success, .error, .warning: streams.withLock { $0.stderr += message + "\n" }
             }
         }
         CLI.readLine = stdin.map(makeLineReader) ?? { nil }
@@ -150,6 +156,7 @@ public actor SwiftFormatInProcessActor: SwiftFormatCLIProtocol {
         }
 
         let code = CLI.run(in: directory, with: arguments)
+        let (stdout, stderr) = streams.withLock { $0 }
         return CLIOutput(stdout: stdout, stderr: stderr, code: code.rawValue)
     }
 

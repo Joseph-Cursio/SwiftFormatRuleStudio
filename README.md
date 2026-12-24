@@ -23,7 +23,7 @@ the shared-package refactor it builds on.
 | M2  | Rule browser + detail (before/after examples) | ✅ category-sectioned browser + detail; `xcodebuild` → BUILD SUCCEEDED |
 | M3  | Live code preview (headline feature) | ✅ edit Swift → live `swiftformat stdin` diff |
 | M4  | `.swiftformat` config engine + Options panel | ✅ flat-args engine, Options panel, live diff, atomic save+backup; preview reflects config; 87 Core tests green |
-| M5  | Impact audit across a workspace | ✅ per-rule "N files would change" via the JSON lint reporter; 98 Core tests green |
+| M5  | Impact audit across a workspace | ✅ per-rule "N files would change" via `swiftformat --lint`; 98 Core tests green |
 | M6  | Polish: detection, presets, export, rule toggle | ✅ mostly — version/detection status bar, config presets, audit CSV/HTML export, rule-toggle in detail (app icon deferred) |
 
 ## Layout
@@ -84,5 +84,5 @@ code would change" — is nearly free:
 | Per-rule description + example | `swiftformat --ruleinfo <rule>` |
 | All rules (with `(disabled)` markers) | `swiftformat --rules` |
 | All options + defaults | `swiftformat --options` |
-| Machine-readable findings | `swiftformat <path> --lint --reporter json` |
+| Machine-readable findings | `swiftformat <path> --lint --verbose --reporter json` (without `--verbose`, 0.62.1 can lose findings or crash on a folder) |
 | Count files that would change | `swiftformat <path> --dryrun` |

@@ -7,7 +7,7 @@ import Foundation
 @testable import SwiftFormatRuleStudioCore
 import Testing
 
-/// Exercises the real `swiftformat --lint --reporter json` end-to-end.
+/// Exercises the real `swiftformat --lint` end-to-end.
 /// Skips cleanly when SwiftFormat is not installed.
 @Suite("Impact Integration")
 struct ImpactIntegrationTests {

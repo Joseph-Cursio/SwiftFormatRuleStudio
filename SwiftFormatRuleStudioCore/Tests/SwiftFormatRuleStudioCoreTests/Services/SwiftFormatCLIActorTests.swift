@@ -56,4 +56,34 @@ struct SwiftFormatCLIActorTests {
         let actor = SwiftFormatCLIActor(commandRunner: runner)
         #expect(try await actor.version() == "0.61.1")
     }
+
+    @Test("lint asks for no reporter, and reads the findings from stderr")
+    func lintReadsPrintedFindings() async throws {
+        let actor = SwiftFormatCLIActor(
+            commandRunner: { arguments in
+                #expect(arguments == ["/p", "--lint"])
+                let transcript = "/p/A.swift:7:1: error: (indent) Indent code.\n1/1 files require formatting.\n"
+                return (Data("not the report".utf8), Data(transcript.utf8))
+            },
+            fileExists: { _ in true }
+        )
+        let run = try await actor.lint(path: "/p", arguments: ["--lint", "--reporter", "json"])
+        #expect(LintReportParser.parse(run.reporterOutput).map(\.ruleID) == ["indent"])
+        #expect(run.summary == "1/1 files require formatting.\n")
+    }
+
+    @Test("A failed lint's message leaves out the findings printed before the error")
+    func lintFailureLeavesOutFindings() async {
+        let actor = SwiftFormatCLIActor(
+            commandRunner: { _ in
+                throw SwiftFormatError.executionFailed(
+                    message: "/p/A.swift:7:1: error: (indent) Indent code.\nerror: Unexpected end of file."
+                )
+            },
+            fileExists: { _ in true }
+        )
+        await #expect(throws: SwiftFormatError.executionFailed(message: "error: Unexpected end of file.")) {
+            try await actor.lint(path: "/p", arguments: ["--lint"])
+        }
+    }
 }

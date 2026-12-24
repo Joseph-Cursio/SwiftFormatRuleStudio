@@ -20,8 +20,8 @@ A list of names in quotes is written `"one, two"`, and `""` is none.
 | `Given swiftformat --ruleinfo {word} prints:` and a doc string | The same, for one rule. | `RuleInfoParser.parse(_:)`. |
 | `Given swiftformat --ruleinfo, for the rules {string}, prints:` and a doc string | What it prints without a rule's name, which is every rule. The list is of the rules the app knows from `--rules`. | `RuleInfoParser.descriptions(from:knownRuleNames:)`. |
 | `Given swiftformat --options prints:` and a doc string | The same, for every option. | `OptionsParser.parse(_:)`. |
-| `Given SwiftFormat reports:` and a doc string | What `swiftformat --lint --reporter json` writes on its standard output for the project. | The `reporterOutput` of a stand-in for SwiftFormat. |
-| `Given SwiftFormat sums up {string}` | The line it writes on its standard error at the end, which has the number of files it checked. | The stand-in's `summary`. |
+| `Given SwiftFormat reports:` and a doc string | What `swiftformat --lint` finds in the project, in the JSON that its `--reporter json` writes. | The `reporterOutput` of a stand-in for SwiftFormat. |
+| `Given SwiftFormat sums up {string}` | The line it prints at the end, which has the number of files it checked. | The stand-in's `summary`. |
 | `Given SwiftFormat fails, saying {string}` | It stops with this error, and reports nothing. | The stand-in throws `SwiftFormatError.executionFailed`. |
 
 ## When

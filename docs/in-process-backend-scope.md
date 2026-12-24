@@ -38,7 +38,15 @@ against the Homebrew binary's stdout for the same arguments.
 | `--version` | **byte-identical** |
 | `stdin` formatting | **byte-identical** (incl. exit code) |
 | `stdin --lint --reporter json` | **byte-identical** (incl. exit 1 on findings) |
-| `--lint --reporter json <dir>` | **byte-identical**, ordering stable across runs |
+| `--lint --reporter json <dir>` | **not reliable in either**: can lose findings or crash (see below) |
+
+> **Corrected 2026-12-23.** The last row used to say "byte-identical, ordering stable across
+> runs", which isn't so. SwiftFormat lints a folder's files on
+> several threads, and `JSONReporter` appends their findings to an array without a lock. With
+> 60 small files that each have a finding, 14 of 30 runs of the command lost some or crashed. In-process,
+> a folder of 200 crashed the test run every time. Both backends now lint without a reporter,
+> and read the findings SwiftFormat prints: see `Parsing/LintTranscript.swift`. It prints them
+> from those threads, so the hook sketched in section 2 also needs a lock, which it now has.
 
 Timings (this repo's `Sources` tree, debug build):
 

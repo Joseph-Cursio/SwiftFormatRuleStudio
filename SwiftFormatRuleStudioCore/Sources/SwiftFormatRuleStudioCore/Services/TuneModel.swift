@@ -162,7 +162,7 @@ public final class TuneModel {
         path: URL,
         extraOptions: [String] = []
     ) async throws -> [LintFinding] {
-        var arguments = ["--lint", "--reporter", "json", "--rules", ruleName]
+        var arguments = ["--lint", "--rules", ruleName]
         arguments += configIsolation.arguments
         if let swiftVersion, !swiftVersion.isEmpty {
             arguments += ["--swift-version", swiftVersion]

@@ -1,7 +1,7 @@
 Feature: The audit of a project
   The audit asks SwiftFormat what it would change in a project, without changing it, and counts what each rule would do.
-  SwiftFormat reports its findings as JSON, and sums up how many files it checked. A finding is a place where one rule
-  would change the code.
+  It reads SwiftFormat's findings as JSON, and how many files it checked from the line that sums up the run. A finding
+  is a place where one rule would change the code.
 
   Rule: The report counts files and findings, for the project and for each rule
 
@@ -138,8 +138,6 @@ Feature: The audit of a project
       And the project is audited
       Then SwiftFormat was run with:
         | --lint          |
-        | --reporter      |
-        | json            |
         | --swift-version |
         | 5.10            |
         | --indent        |

@@ -159,7 +159,7 @@ struct ImpactModelTests {
         await model.runScan(path: URL(fileURLWithPath: "/ws"))
 
         let args = await cli.lastLintArguments
-        #expect(args == ["--lint", "--reporter", "json"] + Self.config
+        #expect(args == ["--lint"] + Self.config
             + ["--swift-version", "5.10", "--disable", "redundantSelf"])
     }
 }

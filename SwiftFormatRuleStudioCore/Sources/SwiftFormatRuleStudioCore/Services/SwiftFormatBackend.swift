@@ -7,7 +7,7 @@ import Foundation
 
 /// Which SwiftFormat implementation the app runs against.
 ///
-/// Both conform to `SwiftFormatCLIProtocol` and produce byte-identical output, so
+/// Both conform to `SwiftFormatCLIProtocol` and produce equivalent output, so
 /// this is purely a deployment choice:
 ///
 /// - ``inProcess`` — the linked SwiftFormat library (default). Sandbox-safe, no
