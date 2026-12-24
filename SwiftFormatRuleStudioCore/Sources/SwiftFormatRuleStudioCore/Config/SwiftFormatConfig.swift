@@ -80,6 +80,20 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             arguments.contains(where: CommandLineOnlyOption.matches)
         }
 
+        /// Whether SwiftFormat could run `git` for the line.
+        var needsGit: Bool {
+            guard case let .option(key, value, _) = self else { return false }
+            return GitHeaderPlaceholder.isIn(option: key, value: value)
+        }
+
+        /// The arguments to pass to SwiftFormat for the line: none for one that is only for the
+        /// command line, and a header left alone for one that needs `git`. Passing nothing for
+        /// that would let an earlier `--header` line count again.
+        var passedArguments: [String] {
+            if isCommandLineOnly { return [] }
+            return needsGit ? ["--header", "ignore"] : arguments
+        }
+
         static func makeOption(key: String, value: String) -> Self {
             let raw = value.isEmpty ? "--\(key)" : "--\(key) \(value)"
             return .option(key: key, value: value, raw: raw)
@@ -181,9 +195,9 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     /// `["--indent", "4", "--disable", "redundantSelf"]`. Lets the live preview
     /// run against the edited (unsaved) config without writing a temp file.
     ///
-    /// Leaves out ``commandLineOnlyLines``.
+    /// Leaves out ``commandLineOnlyLines``, and has `--header ignore` for ``gitHeaderLines``.
     public var commandLineArguments: [String] {
-        lines.filter { !$0.isCommandLineOnly }.flatMap(\.arguments)
+        lines.flatMap(\.passedArguments)
     }
 
     /// The arguments to run `rule` alone, with those of the options in `keys` that the config
@@ -192,7 +206,7 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         let optionLines = keys.compactMap { key in
             options[key].map { Line.makeOption(key: key, value: $0) }
         }
-        return ["--rules", rule] + optionLines.filter { !$0.isCommandLineOnly }.flatMap(\.arguments)
+        return ["--rules", rule] + optionLines.flatMap(\.passedArguments)
     }
 
     /// The lines that aren't passed on, though they stay in the file, because SwiftFormat would
@@ -202,7 +216,23 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     /// SwiftFormat refuses a file that sets such an option. One whose value only looks like
     /// such an option, as in `--header --lint`, it may accept.
     public var commandLineOnlyLines: [String] {
-        lines.filter(\.isCommandLineOnly).map { $0.rendered.trimmingCharacters(in: .whitespacesAndNewlines) }
+        trimmedLines(where: \.isCommandLineOnly)
+    }
+
+    /// The lines that aren't passed on, though they stay in the file, because SwiftFormat would
+    /// run `git` to fill in their header, such as `--header "Created by {author}"`.
+    public var gitHeaderLines: [String] {
+        trimmedLines { $0.needsGit && !$0.isCommandLineOnly }
+    }
+
+    /// The rules whose effect on a project the app can't tell, as it doesn't pass on what they
+    /// need: `fileHeader`, if there are ``gitHeaderLines``.
+    public var unmeasurableRules: Set<String> {
+        gitHeaderLines.isEmpty ? [] : ["fileHeader"]
+    }
+
+    private func trimmedLines(where isIncluded: (Line) -> Bool) -> [String] {
+        lines.filter(isIncluded).map { $0.rendered.trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
     private func rules(for kind: RuleDirectiveKind) -> Set<String> {

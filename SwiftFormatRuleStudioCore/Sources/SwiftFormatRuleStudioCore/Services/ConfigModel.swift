@@ -112,6 +112,11 @@ public final class ConfigModel {
         config.commandLineOnlyLines
     }
 
+    /// The current config's lines that aren't passed on, as SwiftFormat would run `git` for them.
+    public var gitHeaderLines: [String] {
+        config.gitHeaderLines
+    }
+
     // MARK: - Editing
 
     /// Sets a `.swiftformat` option value.

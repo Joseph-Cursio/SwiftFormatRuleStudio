@@ -45,6 +45,16 @@ struct TuneScanScopeTests {
         #expect(names == ["brandNew"])
     }
 
+    @Test("Neither scope scans a rule whose effect can't be told", arguments: [
+        TuneScanScope.allDisabled, .newSince(version: "0.61.1"),
+    ])
+    func skipsUnmeasurable(_ scope: TuneScanScope) {
+        let names = scope
+            .candidateRules(in: catalog, unmeasurable: ["brandNew"]) { $0.name == "indent" }
+            .map(\.name)
+        #expect(names.isEmpty)
+    }
+
     @Test("Both scopes describe themselves for the UI")
     func labels() {
         #expect(TuneScanScope.allDisabled.title == "All disabled rules")

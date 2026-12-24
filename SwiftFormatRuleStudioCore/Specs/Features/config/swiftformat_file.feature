@@ -301,3 +301,38 @@ Feature: The .swiftformat file
         | --dryrun             |
         | --header -o          |
         | --disable --version  |
+
+    # SwiftFormat runs git to fill these in, and git doesn't run in the App Sandbox. Passed on, a header with the
+    # author fails every audit: "Failed to apply {author} template in file header as required info is unavailable".
+    # "ignore" leaves headers alone. With nothing passed instead, an earlier --header line would count.
+    Scenario Outline: A header that SwiftFormat needs git for is passed as "ignore"
+      Given the .swiftformat file:
+        """
+        --header strip
+        --header <header>
+        """
+      When it is parsed
+      Then the command-line arguments are:
+        | --header |
+        | strip    |
+        | --header |
+        | ignore   |
+      And serializing it gives back the same text
+
+      Examples:
+        | header                            |
+        | {author}                          |
+        | Written by {author.name}, {year}. |
+        | Mail {author.email}               |
+        | Created {created}                 |
+        | (c) {created.year}                |
+
+    Scenario: A header without them is passed
+      Given the .swiftformat file:
+        """
+        --header {file}, {year}
+        """
+      When it is parsed
+      Then the command-line arguments are:
+        | --header       |
+        | {file}, {year} |

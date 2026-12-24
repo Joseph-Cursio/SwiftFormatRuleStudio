@@ -134,6 +134,7 @@ the fix — the evidence here is the byte-identical CLI, not the app itself.
 | `SwiftFormatInProcessActor(workingDirectory:)` | defaults to `FileManager.default.currentDirectoryPath` | Becomes the container. Harmless — every path the app passes is absolute — but it should be set deliberately, not inherited |
 | `SwiftFormatCLIActor` / `CLIToolActor` | spawns the Homebrew binary | **Dead under sandbox** (§1). Must be gated, not merely unused |
 | `LintStudioCore.GitServiceActor` | spawns `git` | **Not referenced by this app.** Confirmed by grep — no exposure |
+| SwiftFormat, for a `--header` with `{author}` or `{created}` | spawns `git` | **Fails** (tested 2026-12-24): `xcrun: error: cannot be used within an App Sandbox`. With an author placeholder the whole scan failed. `SwiftFormatConfig` now passes `--header ignore` in its place |
 
 ## 5. What has to be built
 

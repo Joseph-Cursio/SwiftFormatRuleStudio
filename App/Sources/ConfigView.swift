@@ -26,7 +26,14 @@ struct ConfigView: View {
             } else {
                 VStack(spacing: 0) {
                     folderHeader
-                    IgnoredLinesNotice(lines: config.commandLineOnlyLines)
+                    IgnoredLinesNotice(
+                        reason: "SwiftFormat would read these as options for its command line, such as --output.",
+                        lines: config.commandLineOnlyLines
+                    )
+                    IgnoredLinesNotice(
+                        reason: "the app can’t look up authors or dates in git, so the fileHeader rule isn’t checked.",
+                        lines: config.gitHeaderLines
+                    )
                     Divider()
                     HSplitView {
                         VSplitView {

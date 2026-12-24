@@ -147,6 +147,11 @@ Options that SwiftFormat takes only on its command line, such as `--output`, `--
 one. The app keeps such a line in the file but never passes it to SwiftFormat, as some of
 them name a file to overwrite. The Config tab lists the lines it ignores.
 
+The app also ignores a `--header` with `{author}`, `{author.name}`, `{author.email}`,
+`{created}` or `{created.year}`. SwiftFormat fills those in from `git`, which doesn't run in
+the App Sandbox. The audit and preview then leave file headers alone, and the Tune tab
+doesn't try the `fileHeader` rule.
+
 ### Saving
 
 - **Atomic** — the file is written in full or not at all.
