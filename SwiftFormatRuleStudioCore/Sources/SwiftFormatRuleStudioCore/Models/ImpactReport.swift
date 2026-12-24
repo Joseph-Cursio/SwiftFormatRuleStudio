@@ -3,7 +3,7 @@
 //  SwiftFormatRuleStudio
 //
 
-/// A single finding from `swiftformat --lint --reporter json`: a place where one
+/// A single finding from `swiftformat --lint`: a place where one
 /// rule would change the code.
 public struct LintFinding: Equatable, Sendable {
     /// Absolute path of the file the finding is in.

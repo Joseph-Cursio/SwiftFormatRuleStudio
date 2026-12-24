@@ -107,23 +107,21 @@ struct SwiftFormatInProcessActorTests {
         #expect(findings.contains { $0.ruleID == "redundantSelf" })
     }
 
-    /// SwiftFormat writes its "Running SwiftFormat..." banner and run summary to
-    /// stderr. If the stream mapping put those on stdout they would land inside the
-    /// parsed payload — output that still *looks* like the CLI's but no longer parses.
-    @Test("Keeps the run banner out of stdout, on the lint summary")
+    /// SwiftFormat writes its banner, warnings, findings and run summary to stderr, which
+    /// is all a lint reads. A stream mapping that put any on stdout would lose them.
+    @Test("Keeps the run banner, warnings and count on the lint summary")
     func splitsStreams() async throws {
         let directory = try Self.makeFixtureDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let result = try await SwiftFormatInProcessActor().lint(
             path: directory.path,
-            arguments: ["--lint", "--reporter", "json", "--rules", "redundantSelf", "--swift-version", "5.10"]
+            arguments: ["--lint", "--rules", "redundantSelf"]
         )
-        #expect(result.reporterOutput.contains("Running SwiftFormat") == false)
-        #expect(result.reporterOutput.hasPrefix("["))
         #expect(result.summary.contains("Running SwiftFormat"))
         // The `N/M files require formatting` count ImpactModel reads off stderr.
         #expect(result.summary.contains("SwiftFormat completed"))
+        #expect(result.summary.contains("warning: No Swift version was specified"))
 
         let findings = LintReportParser.parse(result.reporterOutput)
         #expect(findings.contains { $0.ruleID == "redundantSelf" })

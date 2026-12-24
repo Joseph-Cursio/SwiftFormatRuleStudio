@@ -28,7 +28,7 @@ struct FeatureSpecs {
         let registry = try StudioSteps.registry()
         for scenario in FeatureFiles.shared.scenarios {
             for step in scenario.pickle.steps {
-                guard case .matched = try registry.match(step) else {
+                guard case .matched = registry.match(step) else {
                     Issue.record("\(scenario.testDescription): \(step.text)")
                     continue
                 }

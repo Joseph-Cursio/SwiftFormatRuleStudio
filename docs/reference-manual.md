@@ -187,7 +187,7 @@ result in a terminal or a CI script.
 | Load a rule's description + example | `swiftformat --ruleinfo <rule>` |
 | Load option catalog | `swiftformat --options` |
 | Live Preview | `swiftformat stdin <config args>` (source piped to stdin) |
-| Audit | `swiftformat <path> --lint --reporter json <config args>` |
+| Audit | `swiftformat <path> --lint <config args>` |
 | (CLI equivalent) count files that would change | `swiftformat <path> --dryrun` |
 
 `<config args>` are the arguments derived from the active configuration, so the

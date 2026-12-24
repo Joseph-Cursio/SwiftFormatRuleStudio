@@ -211,14 +211,12 @@ extension StudioStepsTests {
             When the project is audited
             Then SwiftFormat was run with:
               | --lint          |
-              | --reporter      |
-              | xml             |
               | --swift-version |
-              | 5.10            |
+              | 6.0             |
 
             """#,
             failsAt: "SwiftFormat was run with",
-            saying: "+ | json"
+            saying: "+ | 5.10"
         ),
     ]
 }
