@@ -158,6 +158,11 @@ struct ConfigModelTests {
         model.revert()
         model.setOption(key: "header", value: "-o")
         #expect(model.commandLineOnlyLines == ["--output /tmp/a", "--header -o"])
+        #expect(model.gitHeaderLines.isEmpty)
+
+        model.setOption(key: "header", value: "By {author}")
+        #expect(model.gitHeaderLines == ["--header By {author}"])
+        #expect(model.commandLineArguments == ["--indent", "2", "--header", "ignore"])
     }
 
     @Test("save() with no config path fails with an error")

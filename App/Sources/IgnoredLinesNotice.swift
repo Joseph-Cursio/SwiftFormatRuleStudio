@@ -5,13 +5,13 @@
 
 import SwiftUI
 
-/// Says which `.swiftformat` lines the app leaves out, because SwiftFormat would read them as
-/// options for its command line. Shows nothing when there are none.
+/// Says which `.swiftformat` lines the app leaves out, and why. Shows nothing when there are none.
 struct IgnoredLinesNotice: View {
     /// How many lines are shown. A file with many would push the Config tab's panels out of
     /// the window.
     private static let shownCount = 4
 
+    let reason: String
     let lines: [String]
 
     var body: some View {
@@ -21,7 +21,7 @@ struct IgnoredLinesNotice: View {
                     .foregroundStyle(.orange)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Ignored: SwiftFormat would read these as options for its command line, such as --output.")
+                    Text("Ignored: \(reason)")
                         .scaledFont(.caption)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(lines.prefix(Self.shownCount).enumerated()), id: \.offset) { _, line in

@@ -19,12 +19,14 @@ nonisolated public enum TuneScanScope: Hashable, Sendable {
     /// The rules to scan, given the loaded catalog and what the config already enables.
     ///
     /// Deprecated and already-enabled rules are excluded from both scopes: the question
-    /// is always "what could I turn on that isn't on", not "what exists".
+    /// is always "what could I turn on that isn't on", not "what exists". So are the
+    /// `unmeasurable` ones: a scan would find nothing, and call them free wins.
     public func candidateRules(
         in catalog: RuleCatalog,
+        unmeasurable: Set<String> = [],
         isEnabled: (FormatRule) -> Bool
     ) -> [FormatRule] {
-        switch self {
+        let candidates = switch self {
         case .allDisabled:
             catalog.rules
                 .filter { !$0.isDeprecated && !isEnabled($0) }
@@ -32,6 +34,7 @@ nonisolated public enum TuneScanScope: Hashable, Sendable {
         case .newSince(let version):
             RuleHistory.rulesAdded(since: version, in: catalog, alreadyEnabled: isEnabled)
         }
+        return candidates.filter { !unmeasurable.contains($0.name) }
     }
 
     /// A label for the scan control.

@@ -152,7 +152,9 @@ struct TuneView: View {
     private var candidateRuleNames: [String] {
         guard let loaded = catalog.catalog else { return [] }
         return scope
-            .candidateRules(in: loaded) { config.isRuleEnabled($0.name, isOptIn: $0.isOptIn) }
+            .candidateRules(in: loaded, unmeasurable: config.config.unmeasurableRules) {
+                config.isRuleEnabled($0.name, isOptIn: $0.isOptIn)
+            }
             .map(\.name)
     }
 
