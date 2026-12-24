@@ -142,6 +142,11 @@ format directly.
 | `--disable <rule>[,<rule>…]` | Turn off default rules |
 | `# …` | Comment |
 
+Options that SwiftFormat takes only on its command line, such as `--output`, `--cache`,
+`--report` and `--lint`, don't belong in this file: `swiftformat` refuses a file that has
+one. The app keeps such a line in the file but never passes it to SwiftFormat, as some of
+them name a file to overwrite. The Config tab lists the lines it ignores.
+
 ### Saving
 
 - **Atomic** — the file is written in full or not at all.

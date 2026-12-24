@@ -80,13 +80,7 @@ struct RuleLiveExampleView: View {
     /// suppresses scope-dependent rules; the model only adds it to rescue an
     /// outright format error (see `fragmentFallback`).
     private var ruleArguments: [String] {
-        var arguments = ["--rules", rule.name]
-        for option in options {
-            if let value = config.config.options[option.key] {
-                arguments += ["--\(option.key)", value]
-            }
-        }
-        return arguments
+        config.config.commandLineArguments(forRule: rule.name, optionKeys: options.map(\.key))
     }
 
     var body: some View {

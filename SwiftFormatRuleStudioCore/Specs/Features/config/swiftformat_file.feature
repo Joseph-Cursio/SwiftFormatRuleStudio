@@ -268,10 +268,8 @@ Feature: The .swiftformat file
         | --indent |
         | 2        |
 
-    # SwiftFormat refuses a file with an option meant only for its command line. The app passes it on, so showing
-    # the live preview writes the formatted code to the path in the file:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/31
-    @wip
+    # SwiftFormat refuses a file with an option meant only for its command line. Passed on, this one would have the
+    # live preview write the formatted code to the path in the file.
     Scenario: An option meant only for the command line isn't passed
       Given the .swiftformat file:
         """
@@ -282,3 +280,24 @@ Feature: The .swiftformat file
       Then the command-line arguments are:
         | --indent |
         | 2        |
+      And serializing it gives back the same text
+
+    # SwiftFormat ignores case, takes a name without its hyphens, and completes a flag with one hyphen, even where
+    # another option's value should be: -o is --output.
+    Scenario Outline: However SwiftFormat lets it be written
+      Given the .swiftformat file:
+        """
+        <line>
+        --indent 2
+        """
+      When it is parsed
+      Then the command-line arguments are:
+        | --indent |
+        | 2        |
+
+      Examples:
+        | line                 |
+        | --OUTPUT /tmp/a      |
+        | --dryrun             |
+        | --header -o          |
+        | --disable --version  |
