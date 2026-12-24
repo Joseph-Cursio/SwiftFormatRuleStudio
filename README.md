@@ -36,11 +36,16 @@ SwiftFormatRuleStudio/
 ├── App/Tests/                  # ViewInspector tests for the app target
 └── SwiftFormatRuleStudioCore/  # SPM package — all tool logic (verifiable via swift test)
     ├── Package.swift           # Depends on LintStudioUI 1.2.0; SQLite link; no Yams
+    ├── Specs/                  # What Core does, as Gherkin scenarios that run as tests
     └── Sources/SwiftFormatRuleStudioCore/
         ├── Models/             # FormatRule (LintStudioCore.LintRule), FormatOption, RuleFilter, …
         ├── Parsing/            # --rules / --ruleinfo / --options parsers
         └── Services/           # SwiftFormatCLIActor, CatalogLoader, RuleStudioModel
 ```
+
+[`SwiftFormatRuleStudioCore/Specs/`](SwiftFormatRuleStudioCore/Specs/README.md) is
+the living documentation of Core: how a `.swiftformat` file is read and edited, and
+how SwiftFormat's output becomes the catalog and the audit.
 
 The Xcode project is a **committed, native `.xcodeproj`** using Xcode 16
 synchronized folder groups — drop a file into `App/Sources` and it's picked up
@@ -55,12 +60,18 @@ MemberImportVisibility.
 # Core logic (fast, hermetic):
 cd SwiftFormatRuleStudioCore && swift build && swift test
 
+# Only the specs:
+cd SwiftFormatRuleStudioCore && swift test --filter '^SwiftFormatRuleStudioCoreSpecs\.'
+
 # The macOS app (just open the project, or build/test headless):
 xcodebuild -project SwiftFormatRuleStudio.xcodeproj \
   -scheme SwiftFormatRuleStudio -configuration Debug build
 xcodebuild -project SwiftFormatRuleStudio.xcodeproj \
   -scheme SwiftFormatRuleStudio -configuration Debug test
 ```
+
+[SwiftFormatRuleStudioCore/Specs/README.md](SwiftFormatRuleStudioCore/Specs/README.md)
+says how to read and run the specs.
 
 ## Why SwiftFormat makes this easier than SwiftLint
 

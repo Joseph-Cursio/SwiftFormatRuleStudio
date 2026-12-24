@@ -1,0 +1,284 @@
+Feature: The .swiftformat file
+  A project's .swiftformat file is a list of command-line arguments, one directive to a line. The app reads it into
+  options and rule lists, to show them, and into the arguments it passes to SwiftFormat for the preview and the audit.
+  It keeps every line as it was written, so that a file nobody edited is written back unchanged.
+
+  The app should read a file as SwiftFormat 0.62.1, the version it links, reads it. Scenarios tagged
+  as @wip or @undecided show where it is known not to.
+
+  Rule: The last line for an option wins, and rule lists add up
+
+    Scenario: Later options win, and every --disable line counts
+      Given the .swiftformat file:
+        """
+        # house style
+        --indent 4
+        --disable redundantSelf, trailingCommas
+        --indent 2
+        --disable wrapArguments
+        """
+      When it is parsed
+      Then the option "indent" is "2"
+      And the disabled rules, in any order, are "redundantSelf, trailingCommas, wrapArguments"
+      And serializing it gives back the same text
+
+    Scenario: Spaces, an empty place and a repeated name in a rule list change nothing
+      Given the .swiftformat file:
+        """
+        --enable  isEmpty , ,blockComments,
+        --enable isEmpty
+        """
+      When it is parsed
+      Then the enabled rules, in any order, are "blockComments, isEmpty"
+      And the disabled rules, in any order, are ""
+      And serializing it gives back the same text
+
+    Scenario: --rules is an allowlist, in the order it is written
+      Given the .swiftformat file:
+        """
+        --rules indent,redundantSelf,braces
+        """
+      When it is parsed
+      Then the allowlist is "indent, redundantSelf, braces"
+      And the enabled rules, in any order, are ""
+
+    Scenario: Without a --rules line there is no allowlist
+      Given the .swiftformat file:
+        """
+        --enable isEmpty
+        """
+      When it is parsed
+      Then there is no allowlist
+
+    # SwiftFormat adds up repeated --rules lines, as it does --enable and --disable. The app keeps only the last:
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/40
+    @wip
+    Scenario: Several --rules lines make one allowlist
+      Given the .swiftformat file:
+        """
+        --rules semicolons
+        --rules redundantSelf
+        """
+      When it is parsed
+      Then the allowlist is "semicolons, redundantSelf"
+
+    # SwiftFormat adds up the lines of a list whose order doesn't matter, such as --acronyms. For one whose order does,
+    # such as --modifier-order, the last line wins. The app takes the last for every option:
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/40
+    @wip
+    Scenario: The lines of a list whose order doesn't matter add up
+      Given the .swiftformat file:
+        """
+        --acronyms ID
+        --acronyms URL
+        """
+      When it is parsed
+      Then the option "acronyms" is "ID,URL"
+
+  Rule: A directive is a name, and a value up to the end of the line
+
+    Scenario: A value keeps its inner spaces, and an option can have none
+      Given the .swiftformat file:
+        """
+        --header Copyright Acme\nAll rights reserved
+          --acronyms
+        """
+      When it is parsed
+      Then the option "header" is "Copyright Acme\nAll rights reserved"
+      And the option "acronyms" is ""
+      And the option "indent" isn't set
+      And serializing it gives back the same text
+
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/36
+    @wip
+    Scenario: A comment after a value isn't part of it
+      Given the .swiftformat file:
+        """
+        --indent 2 # two spaces
+        """
+      When it is parsed
+      Then the option "indent" is "2"
+
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/35
+    @wip
+    Scenario: Quotes around a value aren't part of it
+      Given the .swiftformat file:
+        """
+        --header "Copyright {year} Acme"
+        """
+      When it is parsed
+      Then the option "header" is "Copyright {year} Acme"
+
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/37
+    @wip
+    Scenario: A backslash at the end of a line continues the directive on the next
+      Given the .swiftformat file:
+        """
+        --disable \
+          semicolons, \
+          redundantSelf
+        """
+      When it is parsed
+      Then the disabled rules, in any order, are "redundantSelf, semicolons"
+
+    Scenario: A file with Windows line endings is written back with them
+      Given the .swiftformat file, with Windows line endings:
+        """
+        # house style
+        --indent 2
+
+        --disable semicolons
+        """
+      When it is parsed
+      Then serializing it gives back the same text
+
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/38
+    @wip
+    Scenario: A Windows line ending isn't part of a value
+      Given the .swiftformat file, with Windows line endings:
+        """
+        --indent 2
+        --disable semicolons
+        """
+      When it is parsed
+      Then the option "indent" is "2"
+
+    # SwiftFormat takes the older names, without hyphens, as the ones it has now:
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/39
+    @wip
+    Scenario: An option's older spelling is the same option
+      Given the .swiftformat file:
+        """
+        --stripunusedargs closure-only
+        """
+      When it is parsed
+      Then the option "strip-unused-args" is "closure-only"
+
+  Rule: Comments, blank lines and lines the app doesn't know are kept, and set nothing
+
+    # The second blank line has three spaces.
+    Scenario: Comments, blank lines and lines of only spaces
+      Given the .swiftformat file:
+        """
+        # house style
+
+           
+          # --indent 2
+        #--disable semicolons
+        """
+      When it is parsed
+      Then the option "indent" isn't set
+      And the disabled rules, in any order, are ""
+      And serializing it gives back the same text
+
+    # SwiftFormat refuses this file: "Unknown option 'indent' in configuration file." The app leaves the line out
+    # without a word, so its preview works and the command line doesn't. Should it say so?
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/45
+    @undecided
+    Scenario: A line without a leading -- is ignored
+      Given the .swiftformat file:
+        """
+        indent 2
+        --disable semicolons
+        """
+      When it is parsed
+      Then the option "indent" isn't set
+      And the command-line arguments are:
+        | --disable  |
+        | semicolons |
+      And serializing it gives back the same text
+
+    # SwiftFormat refuses this file too, as it takes the tab as part of the option's name. The doc string has a tab
+    # between --indent and 2:
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/45
+    @undecided
+    Scenario: A tab can come before a value
+      Given the .swiftformat file:
+        """
+        --indent	2
+        """
+      When it is parsed
+      Then the option "indent" is "2"
+      And serializing it gives back the same text
+
+    # Here it is the other way round: SwiftFormat accepts this file, and indents by 2.
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/45
+    @undecided
+    Scenario: A line with one hyphen is ignored
+      Given the .swiftformat file:
+        """
+        -indent 2
+        """
+      When it is parsed
+      Then the option "indent" isn't set
+      And serializing it gives back the same text
+
+    # SwiftFormat's README says that a section's options are for the files its --filter matches. The app reads them as
+    # the project's. Should it read sections, or say that it doesn't?
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/43
+    @undecided
+    Scenario: The options of a [section] are read as the whole project's
+      Given the .swiftformat file:
+        """
+        --indent 4
+
+        [Tests]
+        --filter **/Tests/**
+        --indent 2
+        """
+      When it is parsed
+      Then the option "indent" is "2"
+      And serializing it gives back the same text
+
+  Rule: The arguments for SwiftFormat are the file's directives, in order
+
+    Scenario: Every directive is passed, and comments and blank lines aren't
+      Given the .swiftformat file:
+        """
+        # house style
+        --indent 4
+        --disable redundantSelf, todos
+
+        --acronyms
+        --rules indent,braces
+        --indent 2
+        """
+      When it is parsed
+      Then the command-line arguments are:
+        | --indent            |
+        | 4                   |
+        | --disable           |
+        | redundantSelf,todos |
+        | --acronyms          |
+        | --rules             |
+        | indent,braces       |
+        | --indent            |
+        | 2                   |
+
+    # On its own, --rules asks SwiftFormat's command line to list its rules rather than to format. In a project's file
+    # SwiftFormat takes it as no allowlist.
+    Scenario: A rule list with no rules is left out
+      Given the .swiftformat file:
+        """
+        --rules
+        --indent 2
+        """
+      When it is parsed
+      Then the command-line arguments are:
+        | --indent |
+        | 2        |
+
+    # SwiftFormat refuses a file with an option meant only for its command line. The app passes it on, so showing
+    # the live preview writes the formatted code to the path in the file:
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/31
+    @wip
+    Scenario: An option meant only for the command line isn't passed
+      Given the .swiftformat file:
+        """
+        --output /tmp/formatted.swift
+        --indent 2
+        """
+      When it is parsed
+      Then the command-line arguments are:
+        | --indent |
+        | 2        |
