@@ -29,6 +29,8 @@ let package = Package(
         // so an upgrade is a deliberate act (re-run Scripts/audit_option_effects.py
         // and refresh the option→rule table), never a resolution side effect.
         .package(url: "https://github.com/nicklockwood/SwiftFormat.git", exact: "0.62.1"),
+        // Runs the features in Specs/ as tests. Only the spec target uses it.
+        .package(url: "https://github.com/Joseph-Cursio/SwiftGherkin.git", from: "0.1.0"),
     ],
     targets: [
         .target(
@@ -54,6 +56,23 @@ let package = Package(
                 "SwiftFormatRuleStudioCoreTestSupport",
             ],
             swiftSettings: swiftSettings
+        ),
+        // The living documentation: runs Specs/Features. See Specs/README.md. It leaves out
+        // `.defaultIsolation` because SwiftGherkin's step bodies are `@Sendable async`; the
+        // steps hop to the main actor, where Core is, by calling a `@MainActor` world.
+        .testTarget(
+            name: "SwiftFormatRuleStudioCoreSpecs",
+            dependencies: [
+                "SwiftFormatRuleStudioCore",
+                "SwiftFormatRuleStudioCoreTestSupport",
+                .product(name: "Gherkin", package: "SwiftGherkin"),
+                .product(name: "GherkinTesting", package: "SwiftGherkin"),
+            ],
+            path: "Specs/SwiftFormatRuleStudioCoreSpecs",
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+                .enableUpcomingFeature("MemberImportVisibility"),
+            ]
         ),
     ]
 )
