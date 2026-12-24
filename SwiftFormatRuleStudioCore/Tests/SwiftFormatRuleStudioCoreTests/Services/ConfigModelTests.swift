@@ -144,6 +144,22 @@ struct ConfigModelTests {
         #expect(model.commandLineArguments == ["--indent", "4", "--disable", "redundantSelf"])
     }
 
+    @Test("The lines that aren't passed on follow the file, a preset, an edit and Revert")
+    func commandLineOnlyLinesFollowEdits() {
+        let url = URL(fileURLWithPath: "/virtual/.swiftformat")
+        let model = ConfigModel(reader: MockSourceFileReader(path: url.path, contents: "--output /tmp/a\n--indent 2"))
+        model.load(from: url)
+        #expect(model.commandLineOnlyLines == ["--output /tmp/a"])
+        #expect(model.commandLineArguments == ["--indent", "2"])
+
+        model.apply(BuiltInPresets.compact)
+        #expect(model.commandLineOnlyLines.isEmpty)
+
+        model.revert()
+        model.setOption(key: "header", value: "-o")
+        #expect(model.commandLineOnlyLines == ["--output /tmp/a", "--header -o"])
+    }
+
     @Test("save() with no config path fails with an error")
     func saveWithoutPath() {
         let model = ConfigModel()

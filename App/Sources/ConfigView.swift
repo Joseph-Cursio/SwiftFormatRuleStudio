@@ -26,6 +26,7 @@ struct ConfigView: View {
             } else {
                 VStack(spacing: 0) {
                     folderHeader
+                    IgnoredLinesNotice(lines: config.commandLineOnlyLines)
                     Divider()
                     HSplitView {
                         VSplitView {

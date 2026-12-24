@@ -60,6 +60,26 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             return false
         }
 
+        /// The arguments the line stands for: none, or an option and perhaps its value.
+        var arguments: [String] {
+            switch self {
+            case let .option(key, value, _):
+                value.isEmpty ? ["--\(key)"] : ["--\(key)", value]
+
+            case let .ruleDirective(kind, rules, _) where !rules.isEmpty:
+                ["--\(kind.rawValue)", rules.joined(separator: ",")]
+
+            case .blank, .comment, .unknown, .ruleDirective:
+                []
+            }
+        }
+
+        /// Whether SwiftFormat would read an option meant only for its command line in the
+        /// line. That can be its value: SwiftFormat takes `--header -o` as `--output` too.
+        var isCommandLineOnly: Bool {
+            arguments.contains(where: CommandLineOnlyOption.matches)
+        }
+
         static func makeOption(key: String, value: String) -> Self {
             let raw = value.isEmpty ? "--\(key)" : "--\(key) \(value)"
             return .option(key: key, value: value, raw: raw)
@@ -160,25 +180,29 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     /// The config as `swiftformat` CLI arguments, e.g.
     /// `["--indent", "4", "--disable", "redundantSelf"]`. Lets the live preview
     /// run against the edited (unsaved) config without writing a temp file.
+    ///
+    /// Leaves out ``commandLineOnlyLines``.
     public var commandLineArguments: [String] {
-        var arguments: [String] = []
-        for line in lines {
-            switch line {
-            case let .option(key, value, _):
-                arguments.append("--\(key)")
-                if !value.isEmpty {
-                    arguments.append(value)
-                }
+        lines.filter { !$0.isCommandLineOnly }.flatMap(\.arguments)
+    }
 
-            case let .ruleDirective(kind, rules, _) where !rules.isEmpty:
-                arguments.append("--\(kind.rawValue)")
-                arguments.append(rules.joined(separator: ","))
-
-            case .blank, .comment, .unknown, .ruleDirective:
-                break
-            }
+    /// The arguments to run `rule` alone, with those of the options in `keys` that the config
+    /// sets. The rest stay at SwiftFormat's defaults.
+    public func commandLineArguments(forRule rule: String, optionKeys keys: [String]) -> [String] {
+        let optionLines = keys.compactMap { key in
+            options[key].map { Line.makeOption(key: key, value: $0) }
         }
-        return arguments
+        return ["--rules", rule] + optionLines.filter { !$0.isCommandLineOnly }.flatMap(\.arguments)
+    }
+
+    /// The lines that aren't passed on, though they stay in the file, because SwiftFormat would
+    /// read an option meant only for its command line in them. Some of those name a file to
+    /// overwrite, such as `--output`.
+    ///
+    /// SwiftFormat refuses a file that sets such an option. One whose value only looks like
+    /// such an option, as in `--header --lint`, it may accept.
+    public var commandLineOnlyLines: [String] {
+        lines.filter(\.isCommandLineOnly).map { $0.rendered.trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
     private func rules(for kind: RuleDirectiveKind) -> Set<String> {

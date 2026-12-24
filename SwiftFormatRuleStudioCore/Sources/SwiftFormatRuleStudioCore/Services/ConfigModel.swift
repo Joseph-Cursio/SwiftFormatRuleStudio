@@ -106,6 +106,12 @@ public final class ConfigModel {
         config.commandLineArguments
     }
 
+    /// The current config's lines that aren't passed on, as SwiftFormat would read them as
+    /// options for its command line.
+    public var commandLineOnlyLines: [String] {
+        config.commandLineOnlyLines
+    }
+
     // MARK: - Editing
 
     /// Sets a `.swiftformat` option value.
