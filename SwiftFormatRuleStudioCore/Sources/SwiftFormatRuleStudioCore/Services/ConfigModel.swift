@@ -118,6 +118,18 @@ public final class ConfigModel {
         config.removeOption(key: key)
     }
 
+    /// Sets an option from text typed into its field, keeping the config minimal:
+    /// empty text, or the option's default, removes the override instead of
+    /// writing it. Spaces around the text are dropped.
+    public func enterOption(_ option: FormatOption, text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty || trimmed == option.defaultValue {
+            removeOption(key: option.key)
+        } else {
+            setOption(key: option.key, value: trimmed)
+        }
+    }
+
     /// Sets a rule's desired enabled state, keeping the config minimal: when the
     /// desired state equals the rule's default, the override is cleared instead
     /// of written.

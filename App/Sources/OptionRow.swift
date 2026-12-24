@@ -121,7 +121,7 @@ struct OptionRow: View {
     private var textBinding: Binding<String> {
         Binding(
             get: { config.config.options[option.key] ?? "" },
-            set: { writeValue($0) }
+            set: { config.enterOption(option, text: $0) }
         )
     }
 
@@ -148,14 +148,5 @@ struct OptionRow: View {
             return "(omitted → \(defaultValue))"
         }
         return "(omitted)"
-    }
-
-    private func writeValue(_ newValue: String) {
-        let trimmed = newValue.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty || trimmed == option.defaultValue {
-            config.removeOption(key: option.key) // back to default → keep config minimal
-        } else {
-            config.setOption(key: option.key, value: trimmed)
-        }
     }
 }
