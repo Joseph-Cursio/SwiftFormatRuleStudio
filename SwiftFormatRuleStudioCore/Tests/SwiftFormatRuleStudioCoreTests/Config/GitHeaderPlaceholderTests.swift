@@ -37,7 +37,7 @@ struct GitHeaderPlaceholderTests {
     ])
     func passesOthers(_ arguments: [String]) {
         let config = SwiftFormatConfig.parse(arguments.joined(separator: " "))
-        #expect(config.commandLineArguments == arguments)
+        #expect(config.commandLineArguments == [arguments[0].lowercased(), arguments[1]])
         #expect(config.gitHeaderLines.isEmpty)
         #expect(config.unmeasurableRules.isEmpty)
     }

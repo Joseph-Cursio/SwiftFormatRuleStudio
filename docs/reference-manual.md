@@ -163,6 +163,15 @@ lines up, and the app shows them as one list. Changing the list puts it on the f
 lines, with the comments of them all. For any other option, `--modifier-order` included, the last
 line counts, and changing it removes the others.
 
+SwiftFormat ignores the case of option and rule names, and still accepts the older option names
+that had no hyphens, such as `--maxwidth` for `--max-width`. So does the app. Changing an option
+writes the name it has now, and leaves the other lines as they are.
+
+The same goes for options that SwiftFormat has renamed, such as `--wrap-elements`, which is now
+`--wrap-collections`, and for `--commas`, now `--trailing-commas`. When a file has both names,
+SwiftFormat uses the value of the earlier one, wherever its line is, and so does the app. It shows
+`--commas inline` as `never`, the word `--trailing-commas` has for it.
+
 Options that SwiftFormat takes only on its command line, such as `--output`, `--cache`,
 `--report` and `--lint`, don't belong in this file: `swiftformat` refuses a file that has
 one. The app keeps such a line in the file but never passes it to SwiftFormat, as some of

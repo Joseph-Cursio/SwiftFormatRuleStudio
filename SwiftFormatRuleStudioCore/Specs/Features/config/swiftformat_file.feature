@@ -162,9 +162,7 @@ Feature: The .swiftformat file
       And the disabled rules, in any order, are "semicolons, todos"
       And the option "self" is "remove"
 
-    # SwiftFormat takes the older names, without hyphens, as the ones it has now:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/39
-    @wip
+    # SwiftFormat takes the older names, without hyphens, as the ones it has now.
     Scenario: An option's older spelling is the same option
       Given the .swiftformat file:
         """
@@ -172,6 +170,52 @@ Feature: The .swiftformat file
         """
       When it is parsed
       Then the option "strip-unused-args" is "closure-only"
+      And serializing it gives back the same text
+
+    Scenario: The name of an option or a directive can be in any case
+      Given the .swiftformat file:
+        """
+        --Max-Width 100
+        --SwiftVersion 6.0
+        --Disable todos
+        """
+      When it is parsed
+      Then the option "max-width" is "100"
+      And the option "swift-version" is "6.0"
+      And the disabled rules, in any order, are "todos"
+      And serializing it gives back the same text
+
+    # SwiftFormat still takes the names of options it has renamed, and applies them last.
+    Scenario: The earlier name of a renamed option wins over its current one
+      Given the .swiftformat file:
+        """
+        --wrap-elements before-first
+        --wrap-collections after-first
+        """
+      When it is parsed
+      Then the option "wrap-collections" is "before-first"
+      And the command-line arguments are:
+        | --wrap-collections |
+        | before-first       |
+      And serializing it gives back the same text
+
+    # --trailing-commas has no "inline", but --commas still does.
+    Scenario: A value that only an option's earlier name has is shown as the current one
+      Given the .swiftformat file:
+        """
+        --commas inline
+        """
+      When it is parsed
+      Then the option "trailing-commas" is "never"
+
+    Scenario: The last line for an option counts, with or without its hyphens
+      Given the .swiftformat file:
+        """
+        --max-width 120
+        --maxwidth 100
+        """
+      When it is parsed
+      Then the option "max-width" is "100"
 
   Rule: Comments, blank lines and lines the app doesn't know are kept, and set nothing
 

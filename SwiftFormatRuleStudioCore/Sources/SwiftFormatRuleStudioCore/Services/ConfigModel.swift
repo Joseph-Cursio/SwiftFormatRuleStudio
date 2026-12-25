@@ -176,8 +176,8 @@ public final class ConfigModel {
 
     /// The effective enabled state of a rule given its default and any override.
     public func isRuleEnabled(_ name: String, isOptIn: Bool) -> Bool {
-        if config.disabledRules.contains(name) { return false }
-        if config.enabledRules.contains(name) { return true }
+        if config.hasRule(name, in: .disable) { return false }
+        if config.hasRule(name, in: .enable) { return true }
         return !isOptIn
     }
 }
