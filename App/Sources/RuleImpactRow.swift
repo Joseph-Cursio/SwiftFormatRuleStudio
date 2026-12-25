@@ -60,10 +60,12 @@ struct FileImpactRow: View {
         }
         // Load on user expand, and on appear when restored already-expanded (the
         // initial value doesn't fire onChange). load() guards against re-running.
+        // Not in a `.task`, which scrolling the row out of view would cancel: a row
+        // that came back before the load ended would then be left without its diff.
         .onChange(of: isExpanded) { _, open in
             if open { Task { await load() } }
         }
-        .task { if isExpanded { await load() } }
+        .onAppear { if isExpanded { Task { await load() } } }
     }
 
     private func load() async {
@@ -150,10 +152,27 @@ private struct FileImpactDiff: View {
     }
 }
 
+/// A file under a rule. Several rules can affect the same file, and their rows share one
+/// lazy stack, so the path alone would let one rule's rows appear under another.
+private struct RuleFile: Identifiable {
+    let ruleID: String
+    let file: FileImpact
+
+    var id: [String] { [ruleID, file.filePath] }
+}
+
 /// A rule's row, expandable to the files it would change (each of which expands to
 /// its before/after diff). The collapsed label is `ImpactRow`. Decoupled from any
 /// one model: the diff loader and optional Preview action are passed in, so both
 /// the Impact and Tune tabs reuse it.
+///
+/// Must go straight into a lazy stack. The files are rows of that stack, next to the rule's
+/// label rather than inside its `DisclosureGroup`: a group is a single row, so all its files
+/// were built at once, which froze the app for seconds with thousands of them. A second lazy
+/// stack inside the group is no way out, as it goes blank when scrolled far down.
+///
+/// A modifier on this view applies to each of the rows. So don't give it an `id`: the rows would
+/// share it, and the label then shows up a second time below the files.
 struct RuleImpactRow: View {
     let impact: RuleImpact
     let maxFileCount: Int
@@ -174,27 +193,36 @@ struct RuleImpactRow: View {
     /// "free win available at …" badge here; Impact leaves it nil.
     var labelAccessory: AnyView?
 
+    /// The space a `DisclosureGroup` leaves below its label, even with nothing to disclose.
+    private static let groupSpacing: CGFloat = 8
+
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
-            if let expandedHeader {
-                expandedHeader
-            }
-            ForEach(impact.files) { file in
-                FileImpactRow(
-                    ruleID: impact.ruleID,
-                    file: file,
-                    scanRoot: scanRoot,
-                    isExpanded: fileExpansion(file.filePath),
-                    loadDiff: loadDiff,
-                    onOpenInPreview: onOpenInPreview.map { action in { action(file) } }
-                )
-            }
+            EmptyView()
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 ImpactRow(impact: impact, maxFileCount: maxFileCount, rule: rule, optionLines: optionLines)
                 if let labelAccessory {
                     labelAccessory
                 }
+            }
+        }
+        // The tabs' own padding already sets the rows below apart.
+        .padding(.bottom, isExpanded ? -Self.groupSpacing : 0)
+
+        if isExpanded {
+            if let expandedHeader {
+                expandedHeader
+            }
+            ForEach(impact.files.map { RuleFile(ruleID: impact.ruleID, file: $0) }) { row in
+                FileImpactRow(
+                    ruleID: impact.ruleID,
+                    file: row.file,
+                    scanRoot: scanRoot,
+                    isExpanded: fileExpansion(row.file.filePath),
+                    loadDiff: loadDiff,
+                    onOpenInPreview: onOpenInPreview.map { action in { action(row.file) } }
+                )
             }
         }
     }
