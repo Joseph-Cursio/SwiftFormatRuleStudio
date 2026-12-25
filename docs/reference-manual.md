@@ -140,7 +140,12 @@ format directly.
 | `--<option> <value>` | Set a formatting option |
 | `--enable <rule>[,<rule>…]` | Turn on opt-in rules |
 | `--disable <rule>[,<rule>…]` | Turn off default rules |
-| `# …` | Comment |
+| `# …` | Comment, on a line of its own or after a value |
+
+A value that has a `#` or a double quote goes in double quotes, with a backslash before each
+double quote inside: `--file-macro "#fileID"`. The app adds them when it writes such a value,
+and shows values without them. Changing a value keeps the comment after it, and resetting
+the option removes both.
 
 Options that SwiftFormat takes only on its command line, such as `--output`, `--cache`,
 `--report` and `--lint`, don't belong in this file: `swiftformat` refuses a file that has

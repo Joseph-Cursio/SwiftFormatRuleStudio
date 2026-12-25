@@ -15,6 +15,9 @@ import Foundation
 /// byte-for-byte and edits produce minimal diffs (the "comment preservation,
 /// minimal-override" pattern, without Yams).
 ///
+/// Values and rule names are what SwiftFormat reads: without the quotes around them or a comment
+/// after them, which only the raw text has.
+///
 /// **Every line shape is preserved, whitespace-only ones included.** That was not always true:
 /// until 2026-08-12 a line of spaces parsed to a payload-less `.blank` and serialized as the
 /// empty string, so `serialized(parse(s)) == s` was false for any input containing one. `.blank`
@@ -60,11 +63,18 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             return false
         }
 
-        /// The arguments the line stands for: none, or an option and perhaps its value.
+        /// Whether the line sets the option.
+        func isOption(_ key: String) -> Bool {
+            if case .option(key, _, _) = self { return true }
+            return false
+        }
+
+        /// The arguments the line stands for: none, or an option and its value. One without a
+        /// value has an empty one, as SwiftFormat would keep an earlier line's value otherwise.
         var arguments: [String] {
             switch self {
             case let .option(key, value, _):
-                value.isEmpty ? ["--\(key)"] : ["--\(key)", value]
+                ["--\(key)", value]
 
             case let .ruleDirective(kind, rules, _) where !rules.isEmpty:
                 ["--\(kind.rawValue)", rules.joined(separator: ",")]
@@ -94,14 +104,34 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             return needsGit ? ["--header", "ignore"] : arguments
         }
 
-        static func makeOption(key: String, value: String) -> Self {
-            let raw = value.isEmpty ? "--\(key)" : "--\(key) \(value)"
-            return .option(key: key, value: value, raw: raw)
+        /// A line that sets an option. It keeps the comment of the line it replaces, if there is
+        /// one, and the quotes around that line's value.
+        static func makeOption(key: String, value: String, replacing oldRaw: String = "") -> Self {
+            .option(key: key, value: value, raw: makeRaw(name: key, value: value, replacing: oldRaw))
         }
 
-        static func makeRuleDirective(kind: RuleDirectiveKind, rules: [String]) -> Self {
-            let raw = rules.isEmpty ? "--\(kind.rawValue)" : "--\(kind.rawValue) \(rules.joined(separator: ","))"
-            return .ruleDirective(kind: kind, rules: rules, raw: raw)
+        /// A line with a list of rules. It keeps the same of the line it replaces as `makeOption`.
+        static func makeRuleDirective(
+            kind: RuleDirectiveKind,
+            rules: [String],
+            replacing oldRaw: String = ""
+        ) -> Self {
+            let list = rules.joined(separator: ",")
+            return .ruleDirective(
+                kind: kind,
+                rules: rules,
+                raw: makeRaw(name: kind.rawValue, value: list, replacing: oldRaw)
+            )
+        }
+
+        private static func makeRaw(name: String, value: String, replacing oldRaw: String) -> String {
+            let (oldDirective, ending) = ConfigLineSyntax.split(oldRaw)
+            if value.isEmpty { return "--\(name)\(ending)" }
+            let wasQuoted = SwiftFormatConfig.nameAndText(of: oldDirective).text.hasPrefix("\"")
+            let text = ConfigLineSyntax.text(for: value, prefersQuotes: wasQuoted)
+            // Right before the comment, a backslash would make its `#` part of the value.
+            let gap = text.hasSuffix("\\") && ending.hasPrefix("#") ? " " : ""
+            return "--\(name) \(text)\(gap)\(ending)"
         }
     }
 
@@ -124,25 +154,23 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         if trimmed.hasPrefix("#") { return .comment(raw) }
         guard trimmed.hasPrefix("--") else { return .unknown(raw) }
 
-        let body = trimmed.dropFirst(2)
-        let key: String
-        let rest: String
-        if let spaceIndex = body.firstIndex(where: { $0 == " " || $0 == "\t" }) {
-            key = String(body[..<spaceIndex])
-            rest = String(body[spaceIndex...]).trimmingCharacters(in: .whitespaces)
-        } else {
-            key = String(body)
-            rest = ""
-        }
-
+        let (key, text) = nameAndText(of: ConfigLineSyntax.split(raw).directive)
+        let value = ConfigLineSyntax.value(of: text)
         if let kind = RuleDirectiveKind(rawValue: key) {
-            let rules = rest
+            let rules = value
                 .split(separator: ",")
                 .map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { !$0.isEmpty }
             return .ruleDirective(kind: kind, rules: rules, raw: raw)
         }
-        return .option(key: key, value: rest, raw: raw)
+        return .option(key: key, value: value, raw: raw)
+    }
+
+    /// The name in a directive, without its `--`, and the text after it, as written.
+    private static func nameAndText(of directive: String) -> (name: String, text: String) {
+        let body = directive.dropFirst(2)
+        let nameEnd = body.firstIndex { $0 == " " || $0 == "\t" } ?? body.endIndex
+        return (String(body[..<nameEnd]), body[nameEnd...].trimmingCharacters(in: .whitespaces))
     }
 
     // MARK: - Serializing

@@ -67,11 +67,8 @@ Feature: Editing the .swiftformat file
       When the option "indent" is set to "4"
       Then there is nothing to save
 
-    # The app reads the comment as part of the value, so it goes with it. Should an edit keep it? It may be about the
-    # old value, unlike one after a list, which an edit only adds to or takes from.
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/36
-    @undecided
-    Scenario: Setting an option drops the comment after its value
+    # It may be about the old value, but the app can't tell, and the diff shows it before saving.
+    Scenario: Setting an option keeps the comment after its value
       Given the .swiftformat file:
         """
         --indent 4  # house style
@@ -79,13 +76,47 @@ Feature: Editing the .swiftformat file
       When the option "indent" is set to "2"
       Then the edited file is:
         """
-        --indent 2
+        --indent 2  # house style
+        """
+
+    Scenario: Setting an option keeps the quotes around its value
+      Given the .swiftformat file:
+        """
+        --header "Copyright Acme"
+        """
+      When the option "header" is set to "Copyright Acme Inc"
+      Then the edited file is:
+        """
+        --header "Copyright Acme Inc"
+        """
+
+    # The first character needs quotes, and the second doesn't. A text field sets the option at each.
+    Scenario: Typing and deleting a # leaves nothing to save
+      Given the .swiftformat file:
+        """
+        --header Acme
+        """
+      When the option "header" is set to "Acme #"
+      And the option "header" is set to "Acme"
+      Then there is nothing to save
+
+    # Emptying a text field removes the line, so the retyped value goes on a new one.
+    Scenario: A value that is deleted and typed again gets its comment and quotes back
+      Given the .swiftformat file:
+        """
+        --header "Acme" # legal
+        --indent 4
+        """
+      When the option "header" is reset
+      And the option "header" is set to "Bo"
+      Then the edited file is:
+        """
+        --indent 4
+        --header "Bo" # legal
         """
 
     # Without the quotes, SwiftFormat reads #fileID as a comment, and refuses the file. "#fileID" is one of the two
-    # values the app's own menu offers:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/35
-    @wip
+    # values the app's own menu offers.
     Scenario: A value with a # is written in quotes
       Given the .swiftformat file:
         """
@@ -264,23 +295,20 @@ Feature: Editing the .swiftformat file
         --disable todos
         """
 
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/41
-    @wip
     Scenario: A rule's edit leaves the lists it isn't in as they were written
       Given the .swiftformat file:
         """
         --disable redundantSelf, todos
+        --disable "wrapArguments","indent"
         """
       When the opt-in rule isEmpty is turned on
       Then the edited file is:
         """
         --disable redundantSelf, todos
+        --disable "wrapArguments","indent"
         --enable isEmpty
         """
 
-    # The rule is added to the comment, so SwiftFormat still runs it:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/36
-    @wip
     Scenario: A rule joins a list that has a comment after it
       Given the .swiftformat file:
         """
@@ -292,7 +320,21 @@ Feature: Editing the .swiftformat file
         --disable redundantSelf,todos # we like self
         """
 
-    # The edit leaves the rest of the list behind as a line of its own, which SwiftFormat refuses:
+    # The line may say why the rule was there, and an edit can't tell. SwiftFormat accepts a list with no rules.
+    Scenario: A list emptied of its rules stays if it has a comment
+      Given the .swiftformat file:
+        """
+        --disable todos # flaky
+        """
+      When the default rule todos is turned on
+      Then the edited file is:
+        """
+        --disable # flaky
+        """
+      When the default rule todos is turned off
+      Then there is nothing to save
+
+    # The app reads only the first line, so todos isn't shown as off. The new rule gets a line of its own:
     # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/37
     @wip
     Scenario: A rule joins a list that continues on the next line
@@ -304,9 +346,6 @@ Feature: Editing the .swiftformat file
       When the default rule wrapArguments is turned off
       Then the disabled rules, in any order, are "redundantSelf, todos, wrapArguments"
 
-    # The carriage return stays in the middle of the line, and SwiftFormat refuses the file:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/38
-    @wip
     Scenario: A rule joins a list in a file with Windows line endings
       Given the .swiftformat file, with Windows line endings:
         """
@@ -318,6 +357,25 @@ Feature: Editing the .swiftformat file
         """
         --disable redundantSelf,semicolons
         --indent 4
+        """
+
+    # The new line ends in a line feed alone. SwiftFormat reads the file correctly, but its line endings are mixed:
+    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/38
+    @wip
+    Scenario: A new line in a file with Windows line endings has one too
+      Given the .swiftformat file, with Windows line endings:
+        """
+        --indent 4
+        # the end
+        """
+      When the default rule semicolons is turned off
+      And the option "self" is set to "insert"
+      Then the edited file, with Windows line endings, is:
+        """
+        --indent 4
+        # the end
+        --disable semicolons
+        --self insert
         """
 
   Rule: A rule is shown on when SwiftFormat would run it

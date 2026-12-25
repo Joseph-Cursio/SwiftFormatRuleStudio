@@ -8,13 +8,24 @@ extension SwiftFormatConfig {
 
     /// Sets an option value, updating the existing line in place (preserving its
     /// position) or appending a new one. Removes any duplicate lines for the key.
-    public mutating func setOption(key: String, value: String) {
+    ///
+    /// The line keeps the comment and the quotes that the option's line has in `baseline`, or in
+    /// this config if there is none. With the value it has there, it is that line again. A field
+    /// sets its option at every keystroke, so this config may only have what was typed so far.
+    public mutating func setOption(key: String, value: String, baseline: Self? = nil) {
+        let oldLine = (baseline ?? self).lines.first { $0.isOption(key) }
+        let newLine: Line = if let oldLine, case .option(_, value, _) = oldLine {
+            oldLine
+        } else {
+            .makeOption(key: key, value: value, replacing: oldLine?.rendered ?? "")
+        }
+
         var didSet = false
         var result: [Line] = []
         for line in lines {
-            if case .option(let lineKey, _, _) = line, lineKey == key {
+            if line.isOption(key) {
                 if !didSet {
-                    result.append(.makeOption(key: key, value: value))
+                    result.append(newLine)
                     didSet = true
                 }
                 // drop duplicates
@@ -23,17 +34,14 @@ extension SwiftFormatConfig {
             }
         }
         if !didSet {
-            result = appendingDirective(.makeOption(key: key, value: value), to: result)
+            result = appendingDirective(newLine, to: result)
         }
         lines = result
     }
 
     /// Removes all lines setting the given option.
     public mutating func removeOption(key: String) {
-        lines.removeAll { line in
-            if case .option(let lineKey, _, _) = line, lineKey == key { return true }
-            return false
-        }
+        lines.removeAll { $0.isOption(key) }
     }
 
     // MARK: - Rules
@@ -63,9 +71,9 @@ extension SwiftFormatConfig {
         if rulesAlreadyPresent(name, kind: kind) { return }
 
         if let index = firstIndex(ofKind: kind) {
-            if case .ruleDirective(_, var rules, _) = lines[index] {
+            if case .ruleDirective(_, var rules, let raw) = lines[index] {
                 rules.append(name)
-                lines[index] = .makeRuleDirective(kind: kind, rules: rules)
+                lines[index] = .makeRuleDirective(kind: kind, rules: rules, replacing: raw)
             }
         } else {
             lines = appendingDirective(.makeRuleDirective(kind: kind, rules: [name]), to: lines)
@@ -75,12 +83,14 @@ extension SwiftFormatConfig {
     private mutating func removeRule(_ name: String, from kind: RuleDirectiveKind) {
         var result: [Line] = []
         for line in lines {
-            if case .ruleDirective(let lineKind, var rules, _) = line, lineKind == kind {
+            // A line without the rule stays as it was written.
+            if case .ruleDirective(let lineKind, var rules, let raw) = line, lineKind == kind, rules.contains(name) {
                 rules.removeAll { $0 == name }
-                if rules.isEmpty {
+                let hasComment = ConfigLineSyntax.split(raw).ending.contains("#")
+                if rules.isEmpty, !hasComment {
                     continue // drop an emptied directive line entirely
                 }
-                result.append(.makeRuleDirective(kind: kind, rules: rules))
+                result.append(.makeRuleDirective(kind: kind, rules: rules, replacing: raw))
             } else {
                 result.append(line)
             }
@@ -95,10 +105,12 @@ extension SwiftFormatConfig {
         return false
     }
 
+    /// The first line of the kind that a rule can be added to. One that goes on in the next line
+    /// can't take it, as the rest of its list would be left behind.
     private func firstIndex(ofKind kind: RuleDirectiveKind) -> Int? {
         lines.firstIndex { line in
-            if case .ruleDirective(let lineKind, _, _) = line, lineKind == kind { return true }
-            return false
+            guard case let .ruleDirective(lineKind, _, raw) = line, lineKind == kind else { return false }
+            return !ConfigLineSyntax.split(raw).directive.hasSuffix("\\")
         }
     }
 

@@ -24,6 +24,10 @@ public final class ConfigModel {
     /// The most recent error message, if a load/save failed.
     public private(set) var lastError: String?
 
+    /// The config as it was last loaded, saved or replaced by a preset, before any edits. An
+    /// edited option takes its comment and quotes from here.
+    @ObservationIgnored private var baseline = SwiftFormatConfig()
+
     private let reader: any SourceFileReading
 
     /// Creates an empty config model backed by the given file reader.
@@ -44,6 +48,7 @@ public final class ConfigModel {
             originalText = ""
             config = SwiftFormatConfig()
         }
+        baseline = config
         lastError = nil
     }
 
@@ -59,6 +64,7 @@ public final class ConfigModel {
             let text = config.serialized()
             try SafeFileWriter.write(text, to: configPath, createBackup: true)
             originalText = text
+            baseline = config
             lastError = nil
             return true
         } catch {
@@ -70,12 +76,14 @@ public final class ConfigModel {
     /// Discards edits, reverting to the last loaded/saved text.
     public func revert() {
         config = SwiftFormatConfig.parse(originalText)
+        baseline = config
         lastError = nil
     }
 
     /// Replaces the working config with a starter preset (not yet saved).
     public func apply(_ preset: SwiftFormatPreset) {
         config = SwiftFormatConfig.parse(preset.configText)
+        baseline = config
     }
 
     // MARK: - Derived state
@@ -121,7 +129,7 @@ public final class ConfigModel {
 
     /// Sets a `.swiftformat` option value.
     public func setOption(key: String, value: String) {
-        config.setOption(key: key, value: value)
+        config.setOption(key: key, value: value, baseline: baseline)
     }
 
     /// Removes a `.swiftformat` option override.
@@ -131,13 +139,17 @@ public final class ConfigModel {
 
     /// Sets an option from text typed into its field, keeping the config minimal:
     /// empty text, or the option's default, removes the override instead of
-    /// writing it. Spaces around the text are dropped.
+    /// writing it. Spaces around the text are dropped, unless the value already has some there,
+    /// which the file then has in quotes.
     public func enterOption(_ option: FormatOption, text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty || trimmed == option.defaultValue {
             removeOption(key: option.key)
         } else {
-            setOption(key: option.key, value: trimmed)
+            let current = config.options[option.key] ?? ""
+            let leading = current.hasPrefix(" ") ? String(text.prefix { $0 == " " }) : ""
+            let trailing = current.hasSuffix(" ") ? String(text.reversed().prefix { $0 == " " }) : ""
+            setOption(key: option.key, value: leading + trimmed + trailing)
         }
     }
 

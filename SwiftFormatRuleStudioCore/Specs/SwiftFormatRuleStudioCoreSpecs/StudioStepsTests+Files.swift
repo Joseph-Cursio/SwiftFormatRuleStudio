@@ -223,16 +223,17 @@ extension StudioStepsTests {
             #"""
             Given the .swiftformat file:
               """
-              --acronyms
+              --indent 4
               """
             When it is parsed
             Then the command-line arguments are:
-              | --acronyms |
-              | ID         |
+              | --indent |
+              | 4        |
+              | --self   |
 
             """#,
             failsAt: "the command-line arguments",
-            saying: "the result has 1 row"
+            saying: "the result has 2 rows"
         ),
     ]
 }
