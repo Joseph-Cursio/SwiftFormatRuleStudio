@@ -137,6 +137,10 @@ public struct SwiftFormatConfig: Equatable, Sendable {
 
     public var lines: [Line]
 
+    /// What separates the lines: `"\r\n"` in a file where every line break is a Windows one, and
+    /// `"\n"` in any other. In a file with both kinds, the carriage returns are in the lines' text.
+    public internal(set) var lineEnding = "\n"
+
     public init(lines: [Line] = []) {
         self.lines = lines
     }
@@ -144,13 +148,20 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     // MARK: - Parsing
 
     public static func parse(_ text: String) -> Self {
-        let parsed = text.components(separatedBy: "\n").map(parseLine)
-        return Self(lines: parsed)
+        var rawLines = text.components(separatedBy: "\n")
+        let hasWindowsEndings = rawLines.count > 1 && rawLines.dropLast().allSatisfy { $0.hasSuffix("\r") }
+        if hasWindowsEndings {
+            rawLines = rawLines.dropLast().map { String($0.dropLast()) } + rawLines.suffix(1)
+        }
+        var config = Self(lines: rawLines.map(parseLine))
+        if hasWindowsEndings { config.lineEnding = "\r\n" }
+        return config
     }
 
     static func parseLine(_ raw: String) -> Line {
+        // A blank line may have a carriage return, in a file with both kinds of line endings.
+        if raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .blank(raw) }
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty { return .blank(raw) }
         if trimmed.hasPrefix("#") { return .comment(raw) }
         guard trimmed.hasPrefix("--") else { return .unknown(raw) }
 
@@ -187,7 +198,7 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     /// what the property suite was originally written against — see that suite's header for
     /// which of its laws changed meaning as a result.
     public func serialized() -> String {
-        lines.map(\.rendered).joined(separator: "\n")
+        lines.map(\.rendered).joined(separator: lineEnding)
     }
 
     // MARK: - Semantic view

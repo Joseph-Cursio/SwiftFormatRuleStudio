@@ -80,9 +80,12 @@ public final class ConfigModel {
         lastError = nil
     }
 
-    /// Replaces the working config with a starter preset (not yet saved).
+    /// Replaces the working config with a starter preset (not yet saved). The file keeps its kind
+    /// of line endings.
     public func apply(_ preset: SwiftFormatPreset) {
+        let lineEnding = config.lineEnding
         config = SwiftFormatConfig.parse(preset.configText)
+        config.lineEnding = lineEnding
         baseline = config
     }
 
@@ -104,9 +107,13 @@ public final class ConfigModel {
         config.serialized()
     }
 
-    /// The pending change as a before/after diff for preview.
+    /// The pending change as a before/after diff for preview. It leaves out Windows line endings,
+    /// as the diff engine would take each for two line breaks.
     public var diff: [PreviewDiffLine] {
-        PreviewDiffLine.lines(from: UnifiedDiffEngine.computeDiff(before: originalText, after: config.serialized()))
+        PreviewDiffLine.lines(from: UnifiedDiffEngine.computeDiff(
+            before: originalText.replacingOccurrences(of: "\r\n", with: "\n"),
+            after: editedText.replacingOccurrences(of: "\r\n", with: "\n")
+        ))
     }
 
     /// CLI arguments representing the current (edited) config, for live preview.

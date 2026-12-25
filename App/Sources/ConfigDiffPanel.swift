@@ -71,11 +71,17 @@ struct ConfigDiffPanel: View {
         .frame(minHeight: 90)
     }
 
+    /// The lines to list, without the carriage returns of Windows line endings, which `Text` would
+    /// show as a second, empty line.
+    static func lines(of text: String) -> [String] {
+        text.isEmpty ? [] : text.replacing("\r\n", with: "\n").components(separatedBy: "\n")
+    }
+
     /// Read-only, line-numbered rendering of `.swiftformat` text (plain — config
     /// files aren't Swift). Empty text shows a placeholder.
     @ViewBuilder
     private func configListing(_ text: String, emptyMessage: String) -> some View {
-        let lines = text.isEmpty ? [] : text.components(separatedBy: "\n")
+        let lines = Self.lines(of: text)
         if lines.isEmpty {
             Text(emptyMessage)
                 .scaledFont(.caption)

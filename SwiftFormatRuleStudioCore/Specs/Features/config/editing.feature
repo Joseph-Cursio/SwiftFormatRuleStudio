@@ -359,9 +359,6 @@ Feature: Editing the .swiftformat file
         --indent 4
         """
 
-    # The new line ends in a line feed alone. SwiftFormat reads the file correctly, but its line endings are mixed:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/38
-    @wip
     Scenario: A new line in a file with Windows line endings has one too
       Given the .swiftformat file, with Windows line endings:
         """
@@ -376,6 +373,20 @@ Feature: Editing the .swiftformat file
         # the end
         --disable semicolons
         --self insert
+        """
+
+    Scenario: A preset keeps a file's Windows line endings
+      Given the .swiftformat file, with Windows line endings:
+        """
+        # mine
+        --indent 8
+        """
+      When the preset Compact is applied
+      Then the edited file, with Windows line endings, is:
+        """
+        # Compact — 2-space indentation
+        --swift-version 5.10
+        --indent 2
         """
 
   Rule: A rule is shown on when SwiftFormat would run it
