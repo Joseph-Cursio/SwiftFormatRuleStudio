@@ -334,9 +334,6 @@ Feature: Editing the .swiftformat file
       When the default rule todos is turned off
       Then there is nothing to save
 
-    # The app reads only the first line, so todos isn't shown as off. The new rule gets a line of its own:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/37
-    @wip
     Scenario: A rule joins a list that continues on the next line
       Given the .swiftformat file:
         """
@@ -345,6 +342,21 @@ Feature: Editing the .swiftformat file
         """
       When the default rule wrapArguments is turned off
       Then the disabled rules, in any order, are "redundantSelf, todos, wrapArguments"
+
+    Scenario: A list on several lines keeps its lines and comments
+      Given the .swiftformat file:
+        """
+        --disable redundantSelf, \
+          semicolons, \
+          todos # flaky
+        """
+      When the default rule wrapArguments is turned off
+      And the default rule semicolons is turned on
+      Then the edited file is:
+        """
+        --disable redundantSelf, \
+          todos,wrapArguments # flaky
+        """
 
     Scenario: A rule joins a list in a file with Windows line endings
       Given the .swiftformat file, with Windows line endings:

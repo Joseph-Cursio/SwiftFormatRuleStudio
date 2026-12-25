@@ -9,6 +9,7 @@ import Foundation
 ///
 /// `.swiftformat` is a flat list of CLI arguments (NOT YAML): one directive per
 /// line, `#` comments, and `--enable`/`--disable`/`--rules` taking comma lists.
+/// A directive goes on in the next line after a backslash. It is still one ``Line``.
 ///
 /// The model preserves the original line order, comments, blanks, and unknown
 /// lines, and keeps each directive's raw text — so unedited lines serialize
@@ -63,6 +64,11 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             return false
         }
 
+        var isBlankOrComment: Bool {
+            if case .comment = self { return true }
+            return isBlank
+        }
+
         /// Whether the line sets the option.
         func isOption(_ key: String) -> Bool {
             if case .option(key, _, _) = self { return true }
@@ -111,11 +117,13 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         }
 
         /// A line with a list of rules. It keeps the same of the line it replaces as `makeOption`.
+        /// A list on several lines stays on them.
         static func makeRuleDirective(
             kind: RuleDirectiveKind,
             rules: [String],
             replacing oldRaw: String = ""
         ) -> Self {
+            if let line = makeContinuedList(kind: kind, rules: rules, replacing: oldRaw) { return line }
             let list = rules.joined(separator: ",")
             return .ruleDirective(
                 kind: kind,
@@ -124,14 +132,30 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             )
         }
 
+        private static func makeContinuedList(
+            kind: RuleDirectiveKind,
+            rules: [String],
+            replacing oldRaw: String
+        ) -> Self? {
+            guard !rules.isEmpty, var list = ContinuedRuleList(oldRaw),
+                  case let .ruleDirective(_, oldRules, _) = SwiftFormatConfig.parseLine(oldRaw) else { return nil }
+            for rule in Set(oldRules).subtracting(rules) { list.remove(rule) }
+            for rule in rules where !oldRules.contains(rule) { list.add(rule) }
+
+            // The list may be followed by a comment that was on the line of a removed rule.
+            let edited = SwiftFormatConfig.parse(list.raw).lines
+            guard case .ruleDirective(kind, rules, _) = edited.first,
+                  edited.dropFirst().allSatisfy(\.isBlankOrComment),
+                  !ConfigLineSyntax.goesOn(list.raw) else { return nil }
+            return .ruleDirective(kind: kind, rules: rules, raw: list.raw)
+        }
+
         private static func makeRaw(name: String, value: String, replacing oldRaw: String) -> String {
-            let (oldDirective, ending) = ConfigLineSyntax.split(oldRaw)
+            let oldDirective = ConfigLineSyntax.directive(in: oldRaw)
+            let ending = ConfigLineSyntax.ending(of: oldRaw)
             if value.isEmpty { return "--\(name)\(ending)" }
             let wasQuoted = SwiftFormatConfig.nameAndText(of: oldDirective).text.hasPrefix("\"")
-            let text = ConfigLineSyntax.text(for: value, prefersQuotes: wasQuoted)
-            // Right before the comment, a backslash would make its `#` part of the value.
-            let gap = text.hasSuffix("\\") && ending.hasPrefix("#") ? " " : ""
-            return "--\(name) \(text)\(gap)\(ending)"
+            return "--\(name) \(ConfigLineSyntax.text(for: value, prefersQuotes: wasQuoted))\(ending)"
         }
     }
 
@@ -148,8 +172,9 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     // MARK: - Parsing
 
     public static func parse(_ text: String) -> Self {
-        var rawLines = text.components(separatedBy: "\n")
-        let hasWindowsEndings = rawLines.count > 1 && rawLines.dropLast().allSatisfy { $0.hasSuffix("\r") }
+        let textLines = text.components(separatedBy: "\n")
+        let hasWindowsEndings = textLines.count > 1 && textLines.dropLast().allSatisfy { $0.hasSuffix("\r") }
+        var rawLines = ConfigLineSyntax.directives(in: textLines)
         if hasWindowsEndings {
             rawLines = rawLines.dropLast().map { String($0.dropLast()) } + rawLines.suffix(1)
         }
@@ -163,9 +188,10 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         if raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .blank(raw) }
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
         if trimmed.hasPrefix("#") { return .comment(raw) }
-        guard trimmed.hasPrefix("--") else { return .unknown(raw) }
+        let directive = ConfigLineSyntax.directive(in: raw)
+        guard directive.hasPrefix("--") else { return .unknown(raw) }
 
-        let (key, text) = nameAndText(of: ConfigLineSyntax.split(raw).directive)
+        let (key, text) = nameAndText(of: directive)
         let value = ConfigLineSyntax.value(of: text)
         if let kind = RuleDirectiveKind(rawValue: key) {
             let rules = value
@@ -271,7 +297,12 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     }
 
     private func trimmedLines(where isIncluded: (Line) -> Bool) -> [String] {
-        lines.filter(isIncluded).map { $0.rendered.trimmingCharacters(in: .whitespacesAndNewlines) }
+        lines.filter(isIncluded).map { line in
+            let raw = line.rendered
+            // One on several lines goes on one, without its comments, to be listed with the others.
+            return raw.contains("\n") ? ConfigLineSyntax.directive(in: raw)
+                : raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
     }
 
     private func rules(for kind: RuleDirectiveKind) -> Set<String> {

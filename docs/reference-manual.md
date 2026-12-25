@@ -147,6 +147,17 @@ double quote inside: `--file-macro "#fileID"`. The app adds them when it writes 
 and shows values without them. Changing a value keeps the comment after it, and resetting
 the option removes both.
 
+A backslash at the end of a line continues the directive on the next line:
+
+```
+--disable redundantSelf, \
+  todos  # flaky
+```
+
+Turning a rule on or off keeps the lines and comments of such a list. Changing an option's value
+puts it on one line, with its comments after it. In a file with Windows line endings, SwiftFormat
+itself doesn't continue on the next line, so neither does the app.
+
 Options that SwiftFormat takes only on its command line, such as `--output`, `--cache`,
 `--report` and `--lint`, don't belong in this file: `swiftformat` refuses a file that has
 one. The app keeps such a line in the file but never passes it to SwiftFormat, as some of

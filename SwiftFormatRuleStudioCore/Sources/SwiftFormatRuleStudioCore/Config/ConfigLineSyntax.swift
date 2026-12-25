@@ -10,8 +10,7 @@ import Foundation
 /// It follows SwiftFormat 0.62.1's `parseConfigFile`, which can't be asked for the value alone. A
 /// test compares the two.
 ///
-/// Each line is read on its own. SwiftFormat joins one that ends in a backslash to the next, so
-/// here a backslash at the end stays, both in a value that is read and in one that is written.
+/// SwiftFormat joins a line that ends in a backslash to the next. The other file has that part.
 nonisolated enum ConfigLineSyntax {
     /// The line without the spaces around it and what comes after it: its comment as written, with
     /// the spaces before it, and the carriage return of a Windows line ending.
@@ -78,7 +77,6 @@ nonisolated enum ConfigLineSyntax {
                 word.unicodeScalars.append(scalar)
             }
         }
-        if isEscaped { word.append("\\") }
         endWord()
         return words.joined(separator: " ").replacingOccurrences(of: "\n", with: "\\n")
     }
@@ -93,10 +91,12 @@ nonisolated enum ConfigLineSyntax {
         if let text = candidates.first(where: { readsBack($0, as: value) }) { return text }
 
         // Quotes can't hold a backslash before a quote.
-        return value.reduce(into: "") { text, character in
+        let escaped = value.reduce(into: "") { text, character in
             if "\\\"# ".contains(character) { text.append("\\") }
             text.append(character)
         }
+        // With a backslash at its end, the directive would go on in the next line.
+        return escaped.hasSuffix("\\") ? escaped + "\"\"" : escaped
     }
 
     private static func readsBack(_ text: String, as value: String) -> Bool {
