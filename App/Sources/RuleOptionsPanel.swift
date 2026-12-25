@@ -74,6 +74,8 @@ struct RuleOptionsPanel: View {
         .task {
             guard sweeps == nil else { return }
             let loaded = await loadSweeps()
+            // Scrolled away and back meanwhile: only one of the waiting tasks goes on.
+            guard sweeps == nil else { return }
             sweeps = loaded
             let improvers = loaded.filter(\.hasImprovement)
             if !improvers.isEmpty {

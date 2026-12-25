@@ -14,32 +14,37 @@ struct FileNode: Identifiable, Hashable {
     var id: URL { url }
 }
 
-/// One outline row, recursive over its children. Directories are `DisclosureGroup`s
-/// whose expansion is persisted via `expansion(path)`; files are selectable leaves
-/// (tagged by URL for the enclosing `List`'s selection).
-struct FileRow: View {
-    let node: FileNode
+/// The outline rows for `nodes`, folders first. Folders are `DisclosureGroup`s whose expansion is
+/// persisted via `expansion(path)`; files are selectable leaves (tagged by URL for the enclosing
+/// `List`'s selection).
+///
+/// Folders and files have a `ForEach` each, so that every file is exactly one view whatever its
+/// data. With an `if` that picks one of the two inside a single `ForEach`, SwiftUI can't tell how
+/// many rows a node makes, builds them all, and freezes the app for seconds in a folder with
+/// thousands of files.
+struct FileRows: View {
+    let nodes: [FileNode]
     let expansion: (String) -> Binding<Bool>
 
     var body: some View {
-        if let children = node.children {
-            DisclosureGroup(isExpanded: expansion(node.url.path)) {
-                ForEach(children) { child in
-                    Self(node: child, expansion: expansion)
-                }
+        ForEach(nodes.filter { $0.children != nil }) { folder in
+            DisclosureGroup(isExpanded: expansion(folder.url.path)) {
+                Self(nodes: folder.children ?? [], expansion: expansion)
             } label: {
-                Label(node.name, systemImage: "folder")
-                    .scaledFont(.callout, design: .monospaced)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                label(folder.name, systemImage: "folder")
             }
-        } else {
-            Label(node.name, systemImage: "swift")
-                .scaledFont(.callout, design: .monospaced)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .tag(node.url)
         }
+        ForEach(nodes.filter { $0.children == nil }) { file in
+            label(file.name, systemImage: "swift")
+                .tag(file.url)
+        }
+    }
+
+    private func label(_ name: String, systemImage: String) -> some View {
+        Label(name, systemImage: systemImage)
+            .scaledFont(.callout, design: .monospaced)
+            .lineLimit(1)
+            .truncationMode(.middle)
     }
 }
 

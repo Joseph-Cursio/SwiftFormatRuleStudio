@@ -59,6 +59,8 @@ public final class TuneModel {
     /// the result. Shared with the other scan model — see ``RuleDiffLoader``.
     private let diffLoader: RuleDiffLoader
     private var sweepCache: [String: [OptionSweep]] = [:]
+    /// Sweeps still being measured, so that a second caller waits for the first one's result.
+    private var runningSweeps: [String: Task<[OptionSweep], Never>] = [:]
 
     /// Creates a tune model backed by the given CLI and file reader.
     public init(
@@ -98,7 +100,7 @@ public final class TuneModel {
         optionOpportunities = [:]
         isFindingOpportunities = false
         diffLoader.clearCache()
-        sweepCache.removeAll()
+        clearSweeps()
     }
 
     /// Runs an isolated lint pass for each candidate rule over `path`, updating
@@ -106,7 +108,7 @@ public final class TuneModel {
     public func runScan(path: URL, candidateRuleNames: [String]) async {
         scannedPath = path
         diffLoader.clearCache()
-        sweepCache.removeAll()
+        clearSweeps()
         optionOpportunities = [:]
         results = []
         let total = candidateRuleNames.count
@@ -181,6 +183,10 @@ public final class TuneModel {
     /// is free on Allman code once `--allman true` is set). Options with no finite
     /// value set (integers, lists) are skipped. Cached for the current scan.
     ///
+    /// A sweep lints the whole project several times, so callers asking for the same rule share
+    /// one: the options panel asks again each time it scrolls back into view, and the opportunity
+    /// pass goes through the same rules. A caller being cancelled doesn't stop it for the others.
+    ///
     /// `allOptions` is the global option catalog; `currentValues` maps an option
     /// key to its active config value (absent = at SwiftFormat's default).
     public func sweepOptions(
@@ -190,7 +196,33 @@ public final class TuneModel {
         currentValues: [String: String]
     ) async -> [OptionSweep] {
         if let cached = sweepCache[ruleID] { return cached }
+        if let running = runningSweeps[ruleID] { return await running.value }
 
+        let sweep = Task {
+            await measureSweeps(forRule: ruleID, path: path, allOptions: allOptions, currentValues: currentValues)
+        }
+        runningSweeps[ruleID] = sweep
+        let sweeps = await sweep.value
+        // A new scan or folder may have begun meanwhile, which this result doesn't belong to.
+        if runningSweeps[ruleID] == sweep {
+            runningSweeps[ruleID] = nil
+            sweepCache[ruleID] = sweeps
+        }
+        return sweeps
+    }
+
+    /// Forgets measured and running sweeps, so that the next request measures afresh.
+    private func clearSweeps() {
+        sweepCache.removeAll()
+        runningSweeps.removeAll()
+    }
+
+    private func measureSweeps(
+        forRule ruleID: String,
+        path: URL,
+        allOptions: [FormatOption],
+        currentValues: [String: String]
+    ) async -> [OptionSweep] {
         let optionsByKey = Dictionary(allOptions.map { ($0.key, $0) }) { first, _ in first }
         var sweeps: [OptionSweep] = []
         for key in OptionRuleUsage.optionKeys(forRule: ruleID) {
@@ -217,7 +249,6 @@ public final class TuneModel {
                 values: impacts
             ))
         }
-        sweepCache[ruleID] = sweeps
         return sweeps
     }
 

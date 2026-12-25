@@ -89,9 +89,7 @@ struct LiveCodePreviewView: View {
                 .listStyle(.sidebar)
             } else {
                 List(selection: $listSelection) {
-                    ForEach(fileTree) { node in
-                        FileRow(node: node) { expansionBinding(for: $0) }
-                    }
+                    FileRows(nodes: fileTree) { expansionBinding(for: $0) }
                 }
                 .listStyle(.sidebar)
             }

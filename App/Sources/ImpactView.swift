@@ -153,7 +153,6 @@ struct ImpactView: View {
                 LazyVStack(spacing: 0) {
                     ForEach(report.ruleImpacts) { impact in
                         ruleRow(impact, in: report)
-                            .id(impact.ruleID)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 4)
                         Divider()
