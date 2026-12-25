@@ -73,7 +73,7 @@ struct ConfigLineSyntaxTests {
             let middle = Self.text(from: ["a", "n", " ", "\"", "\\", "#", "\\n", "é"], using: &random)
             let value = "x" + middle + random.pick(["x", "\\"])
             let old = ["", "--header old# c", "--header \"old\"  # why \"not\"", "--header old # c"][round % 4]
-            let line = SwiftFormatConfig.Line.makeOption(key: "header", value: value, replacing: old).rendered
+            let line = SwiftFormatConfig.Line.makeOption(key: "header", value: value, replacing: [old]).rendered
             #expect(try Self.swiftFormatValue(line) == value, "\(line)")
             #expect(try Self.studioValue(line) == value, "\(line)")
         }
