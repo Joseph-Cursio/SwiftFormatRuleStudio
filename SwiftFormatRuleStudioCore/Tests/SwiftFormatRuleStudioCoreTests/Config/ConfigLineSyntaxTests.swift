@@ -70,7 +70,8 @@ struct ConfigLineSyntaxTests {
     func writtenValuesReadBack() throws {
         var random = SplitMix64(seed: 36)
         for round in 0..<5_000 {
-            let value = "x" + Self.text(from: ["a", "n", " ", "\"", "\\", "#", "\\n", "é"], using: &random) + "x"
+            let middle = Self.text(from: ["a", "n", " ", "\"", "\\", "#", "\\n", "é"], using: &random)
+            let value = "x" + middle + random.pick(["x", "\\"])
             let old = ["", "--header old# c", "--header \"old\"  # why \"not\"", "--header old # c"][round % 4]
             let line = SwiftFormatConfig.Line.makeOption(key: "header", value: value, replacing: old).rendered
             #expect(try Self.swiftFormatValue(line) == value, "\(line)")

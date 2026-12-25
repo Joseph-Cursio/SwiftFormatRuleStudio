@@ -125,8 +125,6 @@ Feature: The .swiftformat file
         | Ticket #12   |
       And serializing it gives back the same text
 
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/37
-    @wip
     Scenario: A backslash at the end of a line continues the directive on the next
       Given the .swiftformat file:
         """

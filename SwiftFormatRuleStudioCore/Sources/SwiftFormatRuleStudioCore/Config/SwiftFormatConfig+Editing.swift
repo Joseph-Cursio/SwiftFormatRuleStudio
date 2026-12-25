@@ -36,12 +36,12 @@ extension SwiftFormatConfig {
         if !didSet {
             result = appendingDirective(newLine, to: result)
         }
-        lines = result
+        replaceLines(with: result)
     }
 
     /// Removes all lines setting the given option.
     public mutating func removeOption(key: String) {
-        lines.removeAll { $0.isOption(key) }
+        replaceLines(with: lines.filter { !$0.isOption(key) })
     }
 
     // MARK: - Rules
@@ -76,7 +76,7 @@ extension SwiftFormatConfig {
                 lines[index] = .makeRuleDirective(kind: kind, rules: rules, replacing: raw)
             }
         } else {
-            lines = appendingDirective(.makeRuleDirective(kind: kind, rules: [name]), to: lines)
+            replaceLines(with: appendingDirective(.makeRuleDirective(kind: kind, rules: [name]), to: lines))
         }
     }
 
@@ -86,7 +86,7 @@ extension SwiftFormatConfig {
             // A line without the rule stays as it was written.
             if case .ruleDirective(let lineKind, var rules, let raw) = line, lineKind == kind, rules.contains(name) {
                 rules.removeAll { $0 == name }
-                let hasComment = ConfigLineSyntax.split(raw).ending.contains("#")
+                let hasComment = ConfigLineSyntax.ending(of: raw).contains("#")
                 if rules.isEmpty, !hasComment {
                     continue // drop an emptied directive line entirely
                 }
@@ -95,7 +95,7 @@ extension SwiftFormatConfig {
                 result.append(line)
             }
         }
-        lines = result
+        replaceLines(with: result)
     }
 
     func rulesAlreadyPresent(_ name: String, kind: RuleDirectiveKind) -> Bool {
@@ -105,12 +105,26 @@ extension SwiftFormatConfig {
         return false
     }
 
-    /// The first line of the kind that a rule can be added to. One that goes on in the next line
-    /// can't take it, as the rest of its list would be left behind.
     private func firstIndex(ofKind kind: RuleDirectiveKind) -> Int? {
         lines.firstIndex { line in
-            guard case let .ruleDirective(lineKind, _, raw) = line, lineKind == kind else { return false }
-            return !ConfigLineSyntax.split(raw).directive.hasSuffix("\\")
+            if case .ruleDirective(kind, _, _) = line { return true }
+            return false
+        }
+    }
+
+    /// Replaces the lines after an edit, and ends a directive that would now go on with a blank line.
+    ///
+    /// One that ended the file may have another after it. In a file with Windows line endings, one
+    /// may end the file now, which SwiftFormat refuses.
+    private mutating func replaceLines(with newLines: [Line]) {
+        let oldLast = lines.last
+        lines = newLines
+        if lineEnding == "\r\n" {
+            guard let last = newLines.last, last != oldLast, ConfigLineSyntax.goesOn(last.rendered) else { return }
+            lines.append(.blank(""))
+        } else if let index = newLines.dropLast().firstIndex(where: { ConfigLineSyntax.goesOn($0.rendered) }),
+                  !newLines[index + 1].isBlank {
+            lines.insert(.blank(""), at: index + 1)
         }
     }
 
