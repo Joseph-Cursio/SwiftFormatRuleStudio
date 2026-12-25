@@ -17,7 +17,9 @@ import Foundation
 /// minimal-override" pattern, without Yams).
 ///
 /// Values and rule names are what SwiftFormat reads: without the quotes around them or a comment
-/// after them, which only the raw text has.
+/// after them, which only the raw text has. ``options`` and the arguments have the names SwiftFormat
+/// has for the options now, whichever the lines use. A rule's name is as written, and may be in
+/// another case.
 ///
 /// **Every line shape is preserved, whitespace-only ones included.** That was not always true:
 /// until 2026-08-12 a line of spaces parsed to a payload-less `.blank` and serialized as the
@@ -38,7 +40,7 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         /// is the same rule every other case already followed.
         case blank(String)
         case comment(String)                                   // raw line, incl. leading '#'
-        case option(key: String, value: String, raw: String)   // key has no leading '--'
+        case option(key: String, value: String, raw: String)   // key: from OptionName.current
         case ruleDirective(kind: RuleDirectiveKind, rules: [String], raw: String)
         case unknown(String)                                   // unrecognized raw line
 
@@ -69,18 +71,24 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             return isBlank
         }
 
-        /// Whether the line sets the option.
+        /// The option the line sets and its value, as SwiftFormat would have them written now.
+        var setting: (key: String, value: String)? {
+            guard case let .option(key, value, _) = self else { return nil }
+            let current = RenamedOption.current(name: key, value: value)
+            return (current.name, current.value)
+        }
+
+        /// Whether the line sets the option, under its current name or an earlier one.
         func isOption(_ key: String) -> Bool {
-            if case .option(key, _, _) = self { return true }
-            return false
+            setting?.key == key
         }
 
         /// The arguments the line stands for: none, or an option and its value. One without a
         /// value has an empty one, as SwiftFormat would keep an earlier line's value otherwise.
         var arguments: [String] {
             switch self {
-            case let .option(key, value, _):
-                ["--\(key)", value]
+            case .option:
+                setting.map { ["--\($0.key)", $0.value] } ?? []
 
             case let .ruleDirective(kind, rules, _) where !rules.isEmpty:
                 ["--\(kind.rawValue)", rules.joined(separator: ",")]
@@ -191,7 +199,8 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         let directive = ConfigLineSyntax.directive(in: raw)
         guard directive.hasPrefix("--") else { return .unknown(raw) }
 
-        let (key, text) = nameAndText(of: directive)
+        let (name, text) = nameAndText(of: directive)
+        let key = OptionName.current(for: name)
         let value = ConfigLineSyntax.value(of: text)
         if let kind = RuleDirectiveKind(rawValue: key) {
             let rules = value
@@ -230,23 +239,38 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     // MARK: - Semantic view
 
     /// Effective option values (`--indent 4` → `["indent": "4"]`). Later lines win, except that
-    /// the lines of a list whose order doesn't matter add up, as they do in SwiftFormat.
+    /// the lines of a list whose order doesn't matter add up, and that an option's earlier name
+    /// wins over its current one, as they do in SwiftFormat.
     public var options: [String: String] {
         var values: [String: [String]] = [:]
-        for case let .option(key, value, _) in lines {
-            values[key, default: []].append(value)
+        for setting in countingLines.compactMap(\.setting) {
+            values[setting.key, default: []].append(setting.value)
         }
         return values.reduce(into: [:]) { result, option in
             result[option.key] = RepeatedListOption.value(of: option.key, in: option.value)
         }
     }
 
-    /// Rules explicitly disabled via `--disable`.
+    /// The lines without those of options that the file also has under an earlier name.
+    private var countingLines: [Line] {
+        let names = lines.compactMap { line in
+            if case let .option(key, _, _) = line { key } else { nil }
+        }
+        let overridden = RenamedOption.overridden(in: Set(names))
+        if overridden.isEmpty { return lines }
+        return lines.filter { line in
+            if case let .option(key, _, _) = line { !overridden.contains(key) } else { true }
+        }
+    }
+
+    /// Rules explicitly disabled via `--disable`, as written. To look for one, use
+    /// ``hasRule(_:in:)``, which ignores case.
     public var disabledRules: Set<String> {
         rules(for: .disable)
     }
 
-    /// Opt-in rules explicitly enabled via `--enable`.
+    /// Opt-in rules explicitly enabled via `--enable`, as written. To look for one, use
+    /// ``hasRule(_:in:)``, which ignores case.
     public var enabledRules: Set<String> {
         rules(for: .enable)
     }
@@ -260,13 +284,23 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         return result
     }
 
+    /// Whether a line of the given kind lists the rule. Like SwiftFormat, it ignores case.
+    public func hasRule(_ name: String, in kind: RuleDirectiveKind) -> Bool {
+        rules(for: kind).contains { Self.isSameRule($0, name) }
+    }
+
+    static func isSameRule(_ name: String, _ other: String) -> Bool {
+        name.lowercased() == other.lowercased()
+    }
+
     /// The config as `swiftformat` CLI arguments, e.g.
     /// `["--indent", "4", "--disable", "redundantSelf"]`. Lets the live preview
     /// run against the edited (unsaved) config without writing a temp file.
     ///
     /// Leaves out ``commandLineOnlyLines``, and has `--header ignore` for ``gitHeaderLines``.
+    /// Options have their current names, so that one added after these can replace the config's.
     public var commandLineArguments: [String] {
-        lines.flatMap(\.passedArguments)
+        countingLines.flatMap(\.passedArguments)
     }
 
     /// The arguments to run `rule` alone, with those of the options in `keys` that the config

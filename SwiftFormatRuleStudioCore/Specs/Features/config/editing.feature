@@ -50,6 +50,49 @@ Feature: Editing the .swiftformat file
       When the option "acronyms" is set to "ID,URL"
       Then there is nothing to save
 
+    Scenario: Setting an option that has its older name writes the one SwiftFormat has now
+      Given the .swiftformat file:
+        """
+        --maxwidth 100 # wide
+        --stripunusedargs closure-only
+        """
+      When the option "max-width" is set to "120"
+      Then the edited file is:
+        """
+        --max-width 120 # wide
+        --stripunusedargs closure-only
+        """
+      When the option "max-width" is set to "100"
+      Then there is nothing to save
+
+    Scenario: Setting a renamed option replaces the line with its earlier name
+      Given the .swiftformat file:
+        """
+        --commas inline # house style
+        --indent 4
+        """
+      When the option "trailing-commas" is set to "always"
+      Then the edited file is:
+        """
+        --trailing-commas always # house style
+        --indent 4
+        """
+      When the option "trailing-commas" is set to "never"
+      Then there is nothing to save
+
+    Scenario: Resetting an option removes the lines with its older name too
+      Given the .swiftformat file:
+        """
+        --maxwidth 100
+        --indent 4
+        --max-width 120
+        """
+      When the option "max-width" is reset
+      Then the edited file is:
+        """
+        --indent 4
+        """
+
     # The last line has three spaces, and counts as blank.
     Scenario: A new option goes after the last line that isn't blank
       Given the .swiftformat file:
@@ -336,6 +379,19 @@ Feature: Editing the .swiftformat file
         --enable isEmpty
         """
 
+    Scenario: A rule that a list has in other letter case is the same rule
+      Given the .swiftformat file:
+        """
+        --disable SemiColons,Todos
+        """
+      When the default rule semicolons is turned off
+      Then there is nothing to save
+      When the default rule semicolons is turned on
+      Then the edited file is:
+        """
+        --disable Todos
+        """
+
     Scenario: A rule joins a list that has a comment after it
       Given the .swiftformat file:
         """
@@ -477,8 +533,6 @@ Feature: Editing the .swiftformat file
         """
       Then the default rule redundantSelf is shown off
 
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/39
-    @wip
     Scenario: A rule's name can be in any case
       Given the .swiftformat file:
         """

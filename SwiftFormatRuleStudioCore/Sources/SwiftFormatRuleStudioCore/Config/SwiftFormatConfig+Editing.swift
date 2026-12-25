@@ -15,6 +15,8 @@ extension SwiftFormatConfig {
     ///
     /// For a list whose lines add up, the line keeps the comments of them all. Set back to the
     /// value they add up to, it is those lines again, if nothing else was edited.
+    ///
+    /// `key` is the option's current name. The line gets that, if the file has an earlier one.
     public mutating func setOption(key: String, value: String, baseline: Self? = nil) {
         let original = baseline ?? self
         var oldLines = original.lines.filter { $0.isOption(key) }
@@ -26,7 +28,7 @@ extension SwiftFormatConfig {
             return
         }
 
-        let newLine: Line = if oldLines.count == 1, case .option(_, value, _) = oldLines[0] {
+        let newLine: Line = if oldLines.count == 1, oldLines[0].setting?.value == value {
             oldLines[0]
         } else {
             .makeOption(key: key, value: value, replacing: oldLines.map(\.rendered))
@@ -80,7 +82,7 @@ extension SwiftFormatConfig {
 
     private mutating func addRule(_ name: String, to kind: RuleDirectiveKind) {
         // Already present in a directive of this kind? Nothing to do.
-        if rulesAlreadyPresent(name, kind: kind) { return }
+        if hasRule(name, in: kind) { return }
 
         if let index = firstIndex(ofKind: kind) {
             if case .ruleDirective(_, var rules, let raw) = lines[index] {
@@ -96,8 +98,9 @@ extension SwiftFormatConfig {
         var result: [Line] = []
         for line in lines {
             // A line without the rule stays as it was written.
-            if case .ruleDirective(let lineKind, var rules, let raw) = line, lineKind == kind, rules.contains(name) {
-                rules.removeAll { $0 == name }
+            if case .ruleDirective(let lineKind, var rules, let raw) = line, lineKind == kind,
+               rules.contains(where: { Self.isSameRule($0, name) }) {
+                rules.removeAll { Self.isSameRule($0, name) }
                 let hasComment = ConfigLineSyntax.ending(of: raw).contains("#")
                 if rules.isEmpty, !hasComment {
                     continue // drop an emptied directive line entirely
@@ -108,13 +111,6 @@ extension SwiftFormatConfig {
             }
         }
         replaceLines(with: result)
-    }
-
-    func rulesAlreadyPresent(_ name: String, kind: RuleDirectiveKind) -> Bool {
-        for case let .ruleDirective(lineKind, rules, _) in lines where lineKind == kind {
-            if rules.contains(name) { return true }
-        }
-        return false
     }
 
     private func firstIndex(ofKind kind: RuleDirectiveKind) -> Int? {
