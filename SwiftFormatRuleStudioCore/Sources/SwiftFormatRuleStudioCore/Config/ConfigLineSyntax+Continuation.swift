@@ -81,22 +81,36 @@ nonisolated extension ConfigLineSyntax {
         joinedText(of: raw).hasSuffix("\\")
     }
 
+    /// What to put after a directive that replaces those in `raws`: what `ending(of:)` gives for the
+    /// first, with the comments of the others after its own.
+    static func ending(of raws: [String]) -> String {
+        guard let first = raws.first else { return "" }
+        let ending = ending(of: first)
+        let comment = ending.prefix { !$0.isNewline }
+        return comment + raws.dropFirst().map(comments).joined() + ending.dropFirst(comment.count)
+    }
+
     /// What to put after a directive that replaces the one in `raw`: its comments, all on one line,
     /// and a blank line that ended it.
     static func ending(of raw: String) -> String {
         let lines = raw.components(separatedBy: "\n")
         guard let last = lines.last, lines.count > 1 else { return split(raw).ending }
 
-        let comments = splitLines(lines)
-            .map { $0.ending.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-            .map { " \($0)" }
-            .joined()
+        let comments = comments(in: raw)
         if last.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let hasWindowsEnding = lines[lines.count - 2].hasSuffix("\r")
             return comments + (hasWindowsEnding ? "\r\n" : "\n") + last
         }
         return comments + (last.hasSuffix("\r") ? "\r" : "")
+    }
+
+    /// The comments of a directive, all on one line, with a space before each.
+    private static func comments(in raw: String) -> String {
+        splitLines(raw.components(separatedBy: "\n"))
+            .map { $0.ending.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .map { " \($0)" }
+            .joined()
     }
 
     private static func joinedText(of raw: String) -> String {

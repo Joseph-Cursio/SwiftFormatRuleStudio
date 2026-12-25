@@ -12,12 +12,24 @@ extension SwiftFormatConfig {
     /// The line keeps the comment and the quotes that the option's line has in `baseline`, or in
     /// this config if there is none. With the value it has there, it is that line again. A field
     /// sets its option at every keystroke, so this config may only have what was typed so far.
+    ///
+    /// For a list whose lines add up, the line keeps the comments of them all. Set back to the
+    /// value they add up to, it is those lines again, if nothing else was edited.
     public mutating func setOption(key: String, value: String, baseline: Self? = nil) {
-        let oldLine = (baseline ?? self).lines.first { $0.isOption(key) }
-        let newLine: Line = if let oldLine, case .option(_, value, _) = oldLine {
-            oldLine
+        let original = baseline ?? self
+        var oldLines = original.lines.filter { $0.isOption(key) }
+        if !RepeatedListOption.names.contains(key) { oldLines = Array(oldLines.prefix(1)) }
+
+        if oldLines.count > 1, value == original.options[key],
+           lines.filter({ !$0.isOption(key) }) == original.lines.filter({ !$0.isOption(key) }) {
+            lines = original.lines
+            return
+        }
+
+        let newLine: Line = if oldLines.count == 1, case .option(_, value, _) = oldLines[0] {
+            oldLines[0]
         } else {
-            .makeOption(key: key, value: value, replacing: oldLine?.rendered ?? "")
+            .makeOption(key: key, value: value, replacing: oldLines.map(\.rendered))
         }
 
         var didSet = false

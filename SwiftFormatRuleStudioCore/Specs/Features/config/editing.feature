@@ -23,6 +23,33 @@ Feature: Editing the .swiftformat file
         """
       And there are unsaved changes
 
+    Scenario: A list on several lines that add up goes on the first, with the comments of them all
+      Given the .swiftformat file:
+        """
+        --acronyms ID # ours
+        --indent 4
+        --acronyms URL # theirs
+        """
+      When the option "acronyms" is set to "ID,URL,UUID"
+      Then the edited file is:
+        """
+        --acronyms ID,URL,UUID # ours # theirs
+        --indent 4
+        """
+
+    # A text field sets the option at each character.
+    Scenario: Typing and deleting a character in such a list leaves nothing to save
+      Given the .swiftformat file:
+        """
+        --acronyms ID # ours
+        --indent 4
+        --acronyms URL # theirs
+        """
+      When the option "acronyms" is set to "ID,URL,"
+      Then there are unsaved changes
+      When the option "acronyms" is set to "ID,URL"
+      Then there is nothing to save
+
     # The last line has three spaces, and counts as blank.
     Scenario: A new option goes after the last line that isn't blank
       Given the .swiftformat file:

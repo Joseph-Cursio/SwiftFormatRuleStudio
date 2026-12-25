@@ -110,10 +110,10 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             return needsGit ? ["--header", "ignore"] : arguments
         }
 
-        /// A line that sets an option. It keeps the comment of the line it replaces, if there is
-        /// one, and the quotes around that line's value.
-        static func makeOption(key: String, value: String, replacing oldRaw: String = "") -> Self {
-            .option(key: key, value: value, raw: makeRaw(name: key, value: value, replacing: oldRaw))
+        /// A line that sets an option. It keeps the comments of the lines it replaces, if there are
+        /// any, and the quotes around the first one's value.
+        static func makeOption(key: String, value: String, replacing oldRaws: [String] = []) -> Self {
+            .option(key: key, value: value, raw: makeRaw(name: key, value: value, replacing: oldRaws))
         }
 
         /// A line with a list of rules. It keeps the same of the line it replaces as `makeOption`.
@@ -128,7 +128,7 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             return .ruleDirective(
                 kind: kind,
                 rules: rules,
-                raw: makeRaw(name: kind.rawValue, value: list, replacing: oldRaw)
+                raw: makeRaw(name: kind.rawValue, value: list, replacing: [oldRaw])
             )
         }
 
@@ -150,9 +150,9 @@ public struct SwiftFormatConfig: Equatable, Sendable {
             return .ruleDirective(kind: kind, rules: rules, raw: list.raw)
         }
 
-        private static func makeRaw(name: String, value: String, replacing oldRaw: String) -> String {
-            let oldDirective = ConfigLineSyntax.directive(in: oldRaw)
-            let ending = ConfigLineSyntax.ending(of: oldRaw)
+        private static func makeRaw(name: String, value: String, replacing oldRaws: [String]) -> String {
+            let oldDirective = ConfigLineSyntax.directive(in: oldRaws.first ?? "")
+            let ending = ConfigLineSyntax.ending(of: oldRaws)
             if value.isEmpty { return "--\(name)\(ending)" }
             let wasQuoted = SwiftFormatConfig.nameAndText(of: oldDirective).text.hasPrefix("\"")
             return "--\(name) \(ConfigLineSyntax.text(for: value, prefersQuotes: wasQuoted))\(ending)"
@@ -229,13 +229,16 @@ public struct SwiftFormatConfig: Equatable, Sendable {
 
     // MARK: - Semantic view
 
-    /// Effective option values (`--indent 4` → `["indent": "4"]`); later lines win.
+    /// Effective option values (`--indent 4` → `["indent": "4"]`). Later lines win, except that
+    /// the lines of a list whose order doesn't matter add up, as they do in SwiftFormat.
     public var options: [String: String] {
-        var result: [String: String] = [:]
+        var values: [String: [String]] = [:]
         for case let .option(key, value, _) in lines {
-            result[key] = value
+            values[key, default: []].append(value)
         }
-        return result
+        return values.reduce(into: [:]) { result, option in
+            result[option.key] = RepeatedListOption.value(of: option.key, in: option.value)
+        }
     }
 
     /// Rules explicitly disabled via `--disable`.
@@ -248,12 +251,13 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         rules(for: .enable)
     }
 
-    /// The `--rules` allowlist (only these run), or `nil` if not used.
+    /// The `--rules` allowlist (only these run), from all its lines, or `nil` if not used.
     public var explicitRules: [String]? {
-        for case let .ruleDirective(.rules, rules, _) in lines.reversed() {
-            return rules
+        var result: [String]?
+        for case let .ruleDirective(.rules, rules, _) in lines {
+            result = (result ?? []) + rules
         }
-        return nil
+        return result
     }
 
     /// The config as `swiftformat` CLI arguments, e.g.

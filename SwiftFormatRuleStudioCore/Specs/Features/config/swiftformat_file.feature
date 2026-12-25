@@ -6,7 +6,7 @@ Feature: The .swiftformat file
   The app should read a file as SwiftFormat 0.62.1, the version it links, reads it. Scenarios tagged
   as @wip or @undecided show where it is known not to.
 
-  Rule: The last line for an option wins, and rule lists add up
+  Rule: The last line for an option wins, but rule lists and lists whose order doesn't matter add up
 
     Scenario: Later options win, and every --disable line counts
       Given the .swiftformat file:
@@ -50,9 +50,6 @@ Feature: The .swiftformat file
       When it is parsed
       Then there is no allowlist
 
-    # SwiftFormat adds up repeated --rules lines, as it does --enable and --disable. The app keeps only the last:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/40
-    @wip
     Scenario: Several --rules lines make one allowlist
       Given the .swiftformat file:
         """
@@ -62,10 +59,7 @@ Feature: The .swiftformat file
       When it is parsed
       Then the allowlist is "semicolons, redundantSelf"
 
-    # SwiftFormat adds up the lines of a list whose order doesn't matter, such as --acronyms. For one whose order does,
-    # such as --modifier-order, the last line wins. The app takes the last for every option:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/40
-    @wip
+    # Which lists these are is SwiftFormat's choice, and the app has the same ones.
     Scenario: The lines of a list whose order doesn't matter add up
       Given the .swiftformat file:
         """
@@ -74,6 +68,16 @@ Feature: The .swiftformat file
         """
       When it is parsed
       Then the option "acronyms" is "ID,URL"
+      And serializing it gives back the same text
+
+    Scenario: The last line of a list whose order matters wins
+      Given the .swiftformat file:
+        """
+        --modifier-order public,override
+        --modifier-order override,public
+        """
+      When it is parsed
+      Then the option "modifier-order" is "override,public"
 
   Rule: A directive is a name, and a value up to the end of the line
 

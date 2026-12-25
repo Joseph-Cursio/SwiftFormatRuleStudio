@@ -158,6 +158,11 @@ Turning a rule on or off keeps the lines and comments of such a list. Changing a
 puts it on one line, with its comments after it. In a file with Windows line endings, SwiftFormat
 itself doesn't continue on the next line, so neither does the app.
 
+When a file repeats a list whose order doesn't matter, such as `--acronyms`, SwiftFormat adds the
+lines up, and the app shows them as one list. Changing the list puts it on the first of those
+lines, with the comments of them all. For any other option, `--modifier-order` included, the last
+line counts, and changing it removes the others.
+
 Options that SwiftFormat takes only on its command line, such as `--output`, `--cache`,
 `--report` and `--lint`, don't belong in this file: `swiftformat` refuses a file that has
 one. The app keeps such a line in the file but never passes it to SwiftFormat, as some of
