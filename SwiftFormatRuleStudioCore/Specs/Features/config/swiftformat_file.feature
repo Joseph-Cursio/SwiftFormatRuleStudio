@@ -89,25 +89,41 @@ Feature: The .swiftformat file
       And the option "indent" isn't set
       And serializing it gives back the same text
 
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/36
-    @wip
     Scenario: A comment after a value isn't part of it
       Given the .swiftformat file:
         """
         --indent 2 # two spaces
+        --disable redundantSelf, todos # we like self, and to-dos
         """
       When it is parsed
       Then the option "indent" is "2"
+      And the disabled rules, in any order, are "redundantSelf, todos"
+      And serializing it gives back the same text
 
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/35
-    @wip
     Scenario: Quotes around a value aren't part of it
       Given the .swiftformat file:
         """
         --header "Copyright {year} Acme"
+        --disable "redundantSelf, todos"
         """
       When it is parsed
       Then the option "header" is "Copyright {year} Acme"
+      And the disabled rules, in any order, are "redundantSelf, todos"
+      And serializing it gives back the same text
+
+    Scenario: A # in quotes or after a backslash starts no comment
+      Given the .swiftformat file:
+        """
+        --file-macro "#fileID" # not #file
+        --header Ticket \#12
+        """
+      When it is parsed
+      Then the command-line arguments are:
+        | --file-macro |
+        | #fileID      |
+        | --header     |
+        | Ticket #12   |
+      And serializing it gives back the same text
 
     # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/37
     @wip
@@ -132,16 +148,17 @@ Feature: The .swiftformat file
       When it is parsed
       Then serializing it gives back the same text
 
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/38
-    @wip
     Scenario: A Windows line ending isn't part of a value
       Given the .swiftformat file, with Windows line endings:
         """
         --indent 2
-        --disable semicolons
+        --disable "semicolons,todos"
+        --self remove # explicitly
         """
       When it is parsed
       Then the option "indent" is "2"
+      And the disabled rules, in any order, are "semicolons, todos"
+      And the option "self" is "remove"
 
     # SwiftFormat takes the older names, without hyphens, as the ones it has now:
     # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/39
@@ -250,10 +267,25 @@ Feature: The .swiftformat file
         | --disable           |
         | redundantSelf,todos |
         | --acronyms          |
+        |                     |
         | --rules             |
         | indent,braces       |
         | --indent            |
         | 2                   |
+
+    # Without the empty argument, SwiftFormat would go back to the header "old".
+    Scenario: An option with no value replaces an earlier line's
+      Given the .swiftformat file:
+        """
+        --header old
+        --header ""
+        """
+      When it is parsed
+      Then the command-line arguments are:
+        | --header |
+        | old      |
+        | --header |
+        |          |
 
     # On its own, --rules asks SwiftFormat's command line to list its rules rather than to format. In a project's file
     # SwiftFormat takes it as no allowlist.
