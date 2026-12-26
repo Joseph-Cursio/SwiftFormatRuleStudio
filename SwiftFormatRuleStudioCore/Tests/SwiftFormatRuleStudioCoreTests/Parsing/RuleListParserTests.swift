@@ -45,6 +45,24 @@ struct RuleListParserTests {
         #expect(byName["redundantSelf"] == false)
     }
 
+    // Captured from `swiftformat --rules` (0.64.8), abridged. It marks every rule.
+    @Test("The longer markers of newer versions mean the same")
+    func markersOfNewerVersions() {
+        let entries = RuleListParser.parse("""
+
+
+         acronyms (disabled by default)
+         andOperator (enabled by default)
+         redundantProperty (deprecated)
+        """)
+
+        #expect(entries == [
+            ParsedRuleEntry(name: "acronyms", isOptIn: true),
+            ParsedRuleEntry(name: "andOperator", isOptIn: false),
+            ParsedRuleEntry(name: "redundantProperty", isOptIn: false, isDeprecated: true),
+        ])
+    }
+
     @Test("Deprecated rules are flagged")
     func deprecatedDetection() {
         let entries = RuleListParser.parse(Self.fixture)

@@ -9,8 +9,8 @@ import Foundation
 public struct ParsedRuleEntry: Equatable, Sendable {
     /// The rule's name, e.g. `"redundantSelf"`.
     public let name: String
-    /// `true` if the rule carries the `(disabled)` marker (opt-in). A deprecated rule doesn't,
-    /// though it's off by default as well.
+    /// `true` if the rule carries the `(disabled)` or `(disabled by default)` marker (opt-in). A deprecated
+    /// rule doesn't, though it's off by default as well.
     public let isOptIn: Bool
     /// `true` if the rule carries the `(deprecated)` marker.
     public let isDeprecated: Bool
@@ -24,7 +24,8 @@ public struct ParsedRuleEntry: Equatable, Sendable {
 
 /// Parses the output (stdout) of `swiftformat --rules`.
 ///
-/// Each non-blank line is ` name`, ` name (disabled)`, or ` name (deprecated)`.
+/// Each non-blank line is ` name`, ` name (disabled)`, or ` name (deprecated)`. Newer versions, such as
+/// 0.64.8, say ` name (enabled by default)` and ` name (disabled by default)` for the first two.
 /// `(disabled)` means the rule is opt-in (off unless explicitly enabled);
 /// `(deprecated)` marks a rule kept only for backwards compatibility. SwiftFormat has it
 /// off by default too, and prints this marker in place of the other.
@@ -42,7 +43,7 @@ public enum RuleListParser {
 
             return ParsedRuleEntry(
                 name: name,
-                isOptIn: trimmed.contains("(disabled)"),
+                isOptIn: trimmed.contains("(disabled)") || trimmed.contains("(disabled by default)"),
                 isDeprecated: trimmed.contains("(deprecated)")
             )
         }
