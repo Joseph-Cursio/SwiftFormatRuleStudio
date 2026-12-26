@@ -200,10 +200,7 @@ Feature: Editing the .swiftformat file
         --file-macro "#fileID"
         """
 
-    # The edit also removes the section's own setting, as a second line for the same option:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/43
-    @wip
-    Scenario: An edit leaves a [section] alone
+    Scenario: An edit leaves a [section] with a --filter alone
       Given the .swiftformat file:
         """
         --indent 4
@@ -220,6 +217,53 @@ Feature: Editing the .swiftformat file
         [Tests]
         --filter **/Tests/**
         --indent 2
+        """
+
+    Scenario: A new line goes above a [section] with a --filter, and above the comment on it
+      Given the .swiftformat file:
+        """
+        --indent 4
+
+        # Tests are different
+        [Tests]
+        --filter **/Tests/**
+        --indent 2
+        --disable todos
+        """
+      When the option "self" is set to "remove"
+      And the default rule semicolons is turned off
+      Then the ignored sections are "[Tests]"
+      And the edited file is:
+        """
+        --indent 4
+        --self remove
+        --disable semicolons
+
+        # Tests are different
+        [Tests]
+        --filter **/Tests/**
+        --indent 2
+        --disable todos
+        """
+
+    # SwiftFormat applies such a section to every file.
+    Scenario: A [section] without a --filter is edited like the rest of the file
+      Given the .swiftformat file:
+        """
+        --self remove
+
+        [Spacing]
+        --indent 2
+        """
+      When the option "indent" is set to "3"
+      And the default rule semicolons is turned off
+      Then the edited file is:
+        """
+        --self remove
+
+        [Spacing]
+        --indent 3
+        --disable semicolons
         """
 
     # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/42

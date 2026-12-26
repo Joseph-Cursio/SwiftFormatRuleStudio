@@ -10,6 +10,7 @@ import Foundation
 /// `.swiftformat` is a flat list of CLI arguments (NOT YAML): one directive per
 /// line, `#` comments, and `--enable`/`--disable`/`--rules` taking comma lists.
 /// A directive goes on in the next line after a backslash. It is still one ``Line``.
+/// A `[section]` with a `--filter` is only for some files. It is kept as it is, and otherwise ignored.
 ///
 /// The model preserves the original line order, comments, blanks, and unknown
 /// lines, and keeps each directive's raw text — so unedited lines serialize
@@ -251,14 +252,15 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         }
     }
 
-    /// The lines without those of options that the file also has under an earlier name.
+    /// The project's lines without those of options that it also has under an earlier name.
     private var countingLines: [Line] {
-        let names = lines.compactMap { line in
+        let projectLines = projectLines
+        let names = projectLines.compactMap { line in
             if case let .option(key, _, _) = line { key } else { nil }
         }
         let overridden = RenamedOption.overridden(in: Set(names))
-        if overridden.isEmpty { return lines }
-        return lines.filter { line in
+        if overridden.isEmpty { return projectLines }
+        return projectLines.filter { line in
             if case let .option(key, _, _) = line { !overridden.contains(key) } else { true }
         }
     }
@@ -278,7 +280,7 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     /// The `--rules` allowlist (only these run), from all its lines, or `nil` if not used.
     public var explicitRules: [String]? {
         var result: [String]?
-        for case let .ruleDirective(.rules, rules, _) in lines {
+        for case let .ruleDirective(.rules, rules, _) in projectLines {
             result = (result ?? []) + rules
         }
         return result
@@ -335,17 +337,19 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     }
 
     private func trimmedLines(where isIncluded: (Line) -> Bool) -> [String] {
-        lines.filter(isIncluded).map { line in
-            let raw = line.rendered
-            // One on several lines goes on one, without its comments, to be listed with the others.
-            return raw.contains("\n") ? ConfigLineSyntax.directive(in: raw)
-                : raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
+        projectLines.filter(isIncluded).map(Self.trimmedText)
+    }
+
+    /// The line's text, to list it with others. One on several lines goes on one, without its comments.
+    static func trimmedText(of line: Line) -> String {
+        let raw = line.rendered
+        return raw.contains("\n") ? ConfigLineSyntax.directive(in: raw)
+            : raw.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func rules(for kind: RuleDirectiveKind) -> Set<String> {
         var result: Set<String> = []
-        for case let .ruleDirective(lineKind, rules, _) in lines where lineKind == kind {
+        for case let .ruleDirective(lineKind, rules, _) in projectLines where lineKind == kind {
             result.formUnion(rules)
         }
         return result

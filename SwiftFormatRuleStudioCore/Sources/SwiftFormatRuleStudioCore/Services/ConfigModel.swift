@@ -132,6 +132,12 @@ public final class ConfigModel {
         config.gitHeaderLines
     }
 
+    /// The first line of each section of the current config that the app ignores, as it has a
+    /// `--filter` and so is only for some of the files.
+    public var ignoredSections: [String] {
+        config.ignoredSections
+    }
+
     // MARK: - Editing
 
     /// Sets a `.swiftformat` option value.

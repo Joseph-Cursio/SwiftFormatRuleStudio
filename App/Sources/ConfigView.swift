@@ -34,6 +34,10 @@ struct ConfigView: View {
                         reason: "the app can’t look up authors or dates in git, so the fileHeader rule isn’t checked.",
                         lines: config.gitHeaderLines
                     )
+                    IgnoredLinesNotice(
+                        reason: "sections with a --filter. The app uses the other settings for every file.",
+                        lines: config.ignoredSections
+                    )
                     Divider()
                     HSplitView {
                         VSplitView {
