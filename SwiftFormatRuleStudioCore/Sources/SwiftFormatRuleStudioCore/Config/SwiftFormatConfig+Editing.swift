@@ -86,10 +86,10 @@ extension SwiftFormatConfig {
     // MARK: - Rule directive helpers
 
     private mutating func addRule(_ name: String, to kind: RuleDirectiveKind) {
-        // Already present in a directive of this kind? Nothing to do.
+        // Already present in a directive of this kind that counts? Nothing to do.
         if hasRule(name, in: kind) { return }
 
-        if let index = firstIndex(ofKind: kind) {
+        if let index = firstCountingIndex(ofKind: kind) {
             if case .ruleDirective(_, var rules, let raw) = lines[index] {
                 rules.append(name)
                 lines[index] = .makeRuleDirective(kind: kind, rules: rules, replacing: raw)
@@ -118,9 +118,9 @@ extension SwiftFormatConfig {
         replaceLines(with: result)
     }
 
-    private func firstIndex(ofKind kind: RuleDirectiveKind) -> Int? {
+    private func firstCountingIndex(ofKind kind: RuleDirectiveKind) -> Int? {
         let areProjectLines = areProjectLines
-        return lines.indices.first { index in
+        return lines.indices.dropFirst(startOfCountingLines(ofKind: kind)).first { index in
             if areProjectLines[index], case .ruleDirective(kind, _, _) = lines[index] { return true }
             return false
         }

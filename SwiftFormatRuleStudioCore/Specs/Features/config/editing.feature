@@ -266,6 +266,25 @@ Feature: Editing the .swiftformat file
         --disable semicolons
         """
 
+    # SwiftFormat takes no notice of the --disable above, as a later part has --rules.
+    Scenario: A rule is turned off where a later part of the file doesn't override it
+      Given the .swiftformat file:
+        """
+        --disable braces
+
+        [Style]
+        --rules todos, isEmpty
+        """
+      When the default rule todos is turned off
+      Then the edited file is:
+        """
+        --disable braces
+
+        [Style]
+        --rules todos, isEmpty
+        --disable todos
+        """
+
     # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/42
     @wip
     Scenario: The first setting of an empty file is its first line
