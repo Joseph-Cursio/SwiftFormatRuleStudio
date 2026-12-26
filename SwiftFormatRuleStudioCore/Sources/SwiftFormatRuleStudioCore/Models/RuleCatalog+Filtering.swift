@@ -24,7 +24,7 @@ public extension RuleCatalog {
             case .all:
                 break
 
-            case .defaultOn where rule.isOptIn:
+            case .defaultOn where !rule.isOnByDefault:
                 return false
 
             case .optIn where !rule.isOptIn:

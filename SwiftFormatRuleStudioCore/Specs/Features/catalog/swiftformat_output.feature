@@ -30,9 +30,7 @@ Feature: What SwiftFormat says about its rules and options
         | acronyms    | off        |
         | andOperator | on         |
 
-    # SwiftFormat has every deprecated rule off until it is enabled:
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/34
-    @wip
+    # SwiftFormat has every deprecated rule off until it is enabled, but marks it (deprecated) in place of (disabled).
     Scenario: Deprecated rules are off
       Given swiftformat --rules prints:
         """

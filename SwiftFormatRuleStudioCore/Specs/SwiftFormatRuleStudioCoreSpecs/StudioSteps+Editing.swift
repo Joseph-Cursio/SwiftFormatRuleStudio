@@ -23,11 +23,17 @@ extension StudioSteps {
         }
         try registry.define("the default rule {word} is turned {word}") { world, context in
             let texts = texts(context)
-            try await world.open().setRuleEnabled(texts[0], enabled: isOn(texts[1]), isOptIn: false)
+            try await world.open().setRuleEnabled(texts[0], enabled: isOn(texts[1]), isOnByDefault: true)
         }
         try registry.define("the opt-in rule {word} is turned {word}") { world, context in
             let texts = texts(context)
-            try await world.open().setRuleEnabled(texts[0], enabled: isOn(texts[1]), isOptIn: true)
+            try await world.open().setRuleEnabled(texts[0], enabled: isOn(texts[1]), isOnByDefault: false)
+        }
+        try registry.define("the deprecated rule {word} is turned {word}") { world, context in
+            let texts = texts(context)
+            let rule = await FormatRule(name: texts[0], ruleDescription: "", isDeprecated: true)
+            try await world.open()
+                .setRuleEnabled(rule.name, enabled: isOn(texts[1]), isOnByDefault: rule.isOnByDefault)
         }
         try registry.define("the preset {word} is applied") { world, context in
             try await world.applyPreset(text(context))
@@ -60,10 +66,15 @@ extension StudioSteps {
             try expect(!isDirty, "There are unsaved changes. The edited file is:\n\(text)")
         }
         try registry.define("the default rule {word} is shown {word}") { world, context in
-            try await world.expectRule(texts(context), isOptIn: false)
+            try await world.expectRule(texts(context), isOnByDefault: true)
         }
         try registry.define("the opt-in rule {word} is shown {word}") { world, context in
-            try await world.expectRule(texts(context), isOptIn: true)
+            try await world.expectRule(texts(context), isOnByDefault: false)
+        }
+        try registry.define("the deprecated rule {word} is shown {word}") { world, context in
+            let texts = texts(context)
+            let rule = await FormatRule(name: texts[0], ruleDescription: "", isDeprecated: true)
+            try await world.expectRule(texts, isOnByDefault: rule.isOnByDefault)
         }
     }
 }
@@ -78,9 +89,9 @@ extension StudioWorld {
     }
 
     /// Checks whether the app shows a rule on, given its name and `on` or `off`.
-    func expectRule(_ nameAndState: [String], isOptIn: Bool) throws {
+    func expectRule(_ nameAndState: [String], isOnByDefault: Bool) throws {
         let name = nameAndState[0]
-        let isShownOn = try open().isRuleEnabled(name, isOptIn: isOptIn)
+        let isShownOn = try open().isRuleEnabled(name, isOnByDefault: isOnByDefault)
         try expect(
             isShownOn == StudioSteps.isOn(nameAndState[1]),
             "The rule \(name) is shown \(isShownOn ? "on" : "off")."

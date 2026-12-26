@@ -102,10 +102,10 @@ struct OptionNameTests {
     func switchesRule() {
         let model = ConfigModel(reader: MockSourceFileReader(path: "/p/.swiftformat", contents: "--enable ISEMPTY\n"))
         model.load(from: URL(fileURLWithPath: "/p/.swiftformat"))
-        #expect(model.isRuleEnabled("isEmpty", isOptIn: true))
+        #expect(model.isRuleEnabled("isEmpty", isOnByDefault: false))
 
-        model.setRuleEnabled("isEmpty", enabled: false, isOptIn: true)
-        #expect(model.isRuleEnabled("isEmpty", isOptIn: true) == false)
+        model.setRuleEnabled("isEmpty", enabled: false, isOnByDefault: false)
+        #expect(model.isRuleEnabled("isEmpty", isOnByDefault: false) == false)
         #expect(model.editedText.contains("ISEMPTY") == false)
     }
 

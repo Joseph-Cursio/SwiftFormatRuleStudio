@@ -20,12 +20,12 @@ struct TuneResultsView: View {
     /// Free wins still worth showing — those not already enabled (so they drop off
     /// the list the moment they're adopted, no re-scan needed).
     private var pendingFreeWins: [RuleImpact] {
-        model.freeWins.filter { !config.isRuleEnabled($0.ruleID, isOptIn: isOptIn($0.ruleID)) }
+        model.freeWins.filter { !config.isRuleEnabled($0.ruleID, isOnByDefault: isOnByDefault($0.ruleID)) }
     }
 
     /// Churn candidates still disabled, ranked by impact.
     private var pendingChurn: [RuleImpact] {
-        model.churn.filter { !config.isRuleEnabled($0.ruleID, isOptIn: isOptIn($0.ruleID)) }
+        model.churn.filter { !config.isRuleEnabled($0.ruleID, isOnByDefault: isOnByDefault($0.ruleID)) }
     }
 
     @ViewBuilder
@@ -191,7 +191,7 @@ struct TuneResultsView: View {
                 config.setOption(key: sweep.optionKey, value: best.value)
             }
         }
-        config.setRuleEnabled(ruleID, enabled: true, isOptIn: isOptIn(ruleID))
+        config.setRuleEnabled(ruleID, enabled: true, isOnByDefault: isOnByDefault(ruleID))
         config.save()
     }
 
@@ -260,14 +260,14 @@ struct TuneResultsView: View {
     /// so it's reversible). The row drops off the list once `isRuleEnabled` is true.
     private func enable(_ ruleID: String) {
         persistScanSwiftVersion()
-        config.setRuleEnabled(ruleID, enabled: true, isOptIn: isOptIn(ruleID))
+        config.setRuleEnabled(ruleID, enabled: true, isOnByDefault: isOnByDefault(ruleID))
         config.save()
     }
 
     private func enableAll(_ impacts: [RuleImpact]) {
         persistScanSwiftVersion()
         for impact in impacts {
-            config.setRuleEnabled(impact.ruleID, enabled: true, isOptIn: isOptIn(impact.ruleID))
+            config.setRuleEnabled(impact.ruleID, enabled: true, isOnByDefault: isOnByDefault(impact.ruleID))
         }
         config.save()
     }
@@ -288,8 +288,8 @@ struct TuneResultsView: View {
         catalog.catalog?.rule(named: name)
     }
 
-    private func isOptIn(_ name: String) -> Bool {
-        rule(named: name)?.isOptIn ?? true
+    private func isOnByDefault(_ name: String) -> Bool {
+        rule(named: name)?.isOnByDefault ?? false
     }
 
     private func optionLines(for impact: RuleImpact) -> [String] {

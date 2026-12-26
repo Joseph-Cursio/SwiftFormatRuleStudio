@@ -38,6 +38,14 @@ struct FormatRuleTests {
         #expect(rule.isEnabled == false)
     }
 
+    @Test("A deprecated rule defaults to disabled, though it isn't marked as opt-in")
+    func deprecatedRuleDefaultsDisabled() {
+        let rule = FormatRule(name: "sortedImports", ruleDescription: "", isDeprecated: true)
+
+        #expect(rule.isOptIn == false)
+        #expect(rule.isEnabled == false)
+    }
+
     @Test("Explicit enablement overrides the opt-in default")
     func explicitEnablementOverridesDefault() {
         let rule = FormatRule(

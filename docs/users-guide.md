@@ -96,7 +96,7 @@ Select a rule to see its detail pane:
 
 The **Enabled in config** switch writes through to your active configuration:
 
-- Turning **on** an opt-in rule adds it to the config's enabled set.
+- Turning **on** an opt-in or deprecated rule adds it to the config's enabled set.
 - Turning **off** a default rule adds it to the disabled set.
 - Returning a rule to its default state removes the entry again, keeping your
   `.swiftformat` minimal.

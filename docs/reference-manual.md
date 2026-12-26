@@ -49,14 +49,15 @@ configuration in **Config** updates **Live Preview** and the next **Audit** run.
 | Category | All categories, or one category | Filters by app-assigned category |
 
 `Default` shows rules SwiftFormat applies unless told otherwise. `Opt-in` shows
-rules SwiftFormat marks `(disabled)` — off until explicitly enabled.
+rules SwiftFormat marks `(disabled)` — off until explicitly enabled. Rules it marks
+`(deprecated)` are off too, and only the Config tab lists them.
 
 ### Row markers
 
 | Marker | Meaning |
 |---|---|
 | Dashed-circle icon | Opt-in rule (off by default) |
-| "deprecated" label | Rule is deprecated in this SwiftFormat version |
+| "deprecated" label | Rule is deprecated in this SwiftFormat version (off by default) |
 
 ### Detail pane
 
@@ -138,7 +139,7 @@ format directly.
 | Directive | Meaning |
 |---|---|
 | `--<option> <value>` | Set a formatting option |
-| `--enable <rule>[,<rule>…]` | Turn on opt-in rules |
+| `--enable <rule>[,<rule>…]` | Turn on opt-in or deprecated rules |
 | `--disable <rule>[,<rule>…]` | Turn off default rules |
 | `# …` | Comment, on a line of its own or after a value |
 

@@ -61,7 +61,7 @@ struct WindowsLineEndingTests {
             let url = URL(fileURLWithPath: "/virtual/.swiftformat")
             let model = ConfigModel(reader: MockSourceFileReader(path: url.path, contents: text))
             model.load(from: url)
-            model.setRuleEnabled("semicolons", enabled: false, isOptIn: false)
+            model.setRuleEnabled("semicolons", enabled: false, isOnByDefault: true)
             model.setOption(key: "self", value: "remove")
             return model.diff
         }

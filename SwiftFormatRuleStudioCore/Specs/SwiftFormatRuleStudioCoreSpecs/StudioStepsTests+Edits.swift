@@ -111,6 +111,19 @@ extension StudioStepsTests {
             saying: "is shown off"
         ),
         FailingCase(
+            "a deprecated rule in the wrong state",
+            #"""
+            Given the .swiftformat file:
+              """
+              --indent 4
+              """
+            Then the deprecated rule sortedImports is shown on
+
+            """#,
+            failsAt: "the deprecated rule sortedImports",
+            saying: "is shown off"
+        ),
+        FailingCase(
             "a state that is neither on nor off",
             #"""
             Given the .swiftformat file:

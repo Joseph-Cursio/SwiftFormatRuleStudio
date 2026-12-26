@@ -163,9 +163,8 @@ public final class ConfigModel {
     /// Sets a rule's desired enabled state, keeping the config minimal: when the
     /// desired state equals the rule's default, the override is cleared instead
     /// of written.
-    public func setRuleEnabled(_ name: String, enabled: Bool, isOptIn: Bool) {
-        let defaultEnabled = !isOptIn
-        if enabled == defaultEnabled {
+    public func setRuleEnabled(_ name: String, enabled: Bool, isOnByDefault: Bool) {
+        if enabled == isOnByDefault {
             config.clearRuleOverride(name)
         } else if enabled {
             config.enableRule(name)
@@ -175,9 +174,9 @@ public final class ConfigModel {
     }
 
     /// The effective enabled state of a rule given its default and any override.
-    public func isRuleEnabled(_ name: String, isOptIn: Bool) -> Bool {
+    public func isRuleEnabled(_ name: String, isOnByDefault: Bool) -> Bool {
         if config.hasRule(name, in: .disable) { return false }
         if config.hasRule(name, in: .enable) { return true }
-        return !isOptIn
+        return isOnByDefault
     }
 }
