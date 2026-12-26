@@ -313,6 +313,50 @@ Feature: The .swiftformat file
       And the disabled rules, in any order, are "todos"
       And serializing it gives back the same text
 
+  Rule: A later part of the file overrides an earlier one
+
+    The lines above the first section are a part, and so is each section without a --filter. SwiftFormat reads each on
+    its own. Of the options, only --exclude and --unexclude add up.
+
+    Scenario: A later part's list replaces an earlier one's
+      Given the .swiftformat file:
+        """
+        --acronyms ID
+        --indent 4
+
+        [Style]
+        --acronyms URL
+        """
+      When it is parsed
+      Then the option "acronyms" is "URL"
+      And the option "indent" is "4"
+
+    Scenario: A rule that a later part disables is no longer enabled
+      Given the .swiftformat file:
+        """
+        --enable isEmpty, blockComments
+
+        [Style]
+        --disable isEmpty
+        """
+      When it is parsed
+      Then the enabled rules, in any order, are "blockComments"
+      And the disabled rules, in any order, are "isEmpty"
+
+    Scenario: A later allowlist clears the rule lists above it
+      Given the .swiftformat file:
+        """
+        --enable isEmpty
+        --disable braces
+
+        [Style]
+        --rules todos
+        """
+      When it is parsed
+      Then the allowlist is "todos"
+      And the enabled rules, in any order, are ""
+      And the disabled rules, in any order, are ""
+
   Rule: The arguments for SwiftFormat are the file's directives, in order
 
     Scenario: Every directive is passed, and comments and blank lines aren't

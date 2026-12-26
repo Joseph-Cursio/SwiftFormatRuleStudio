@@ -170,8 +170,9 @@ writes the name it has now, and leaves the other lines as they are.
 
 The same goes for options that SwiftFormat has renamed, such as `--wrap-elements`, which is now
 `--wrap-collections`, and for `--commas`, now `--trailing-commas`. When a file has both names,
-SwiftFormat uses the value of the earlier one, wherever its line is, and so does the app. It shows
-`--commas inline` as `never`, the word `--trailing-commas` has for it.
+SwiftFormat uses the value of the earlier one, wherever its line is, and so does the app. (In a file
+with sections, that goes for each part on its own.) It shows `--commas inline` as `never`, the word
+`--trailing-commas` has for it.
 
 A line such as `[Tests]` starts a section. One with a `--filter` has settings for the files it matches:
 
@@ -187,9 +188,15 @@ The app has one set of settings for every file, so it ignores such a section, an
 as it is. Only a preset removes it, as that replaces the whole file. The Config tab lists the
 sections it ignores. The audit, the Tune tab and the preview use the other
 settings for every file, the ones a section is for included. A section without a `--filter` is for
-every file, and the app reads and edits it like the rest of the file. SwiftFormat reads each of those
-parts on its own, though: a later one that sets the same list, such as `--acronyms`, or has `--rules`
-replaces what the earlier ones say, where the app adds them up.
+every file, and the app reads and edits it like the rest of the file.
+
+SwiftFormat reads the lines above the first section, and each section without a `--filter`, on their
+own, and lets a later one override an earlier one. So does the app:
+
+- An option has the value of the last one that sets it. This goes for lists such as `--acronyms` too.
+  Only `--exclude` and `--unexclude` add up.
+- A later `--rules` clears the rule lists above it. Without one, a later `--disable` turns a rule off
+  that was enabled above, and a later `--enable` turns one on that was disabled above.
 
 SwiftFormat before 0.64.5 applies the settings of a section to every file, whatever its `--filter`,
 unless you pass the file with `--config`.

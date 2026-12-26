@@ -168,11 +168,15 @@ public final class ConfigModel {
 
     /// Sets a rule's desired enabled state, keeping the config minimal: when the
     /// desired state equals the rule's default, the override is cleared instead
-    /// of written.
+    /// of written. That isn't enough if the state comes from `all` in one part of the
+    /// file and a list in a later part. With `all` alone, the state shown is wrong:
+    /// https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/33
     public func setRuleEnabled(_ name: String, enabled: Bool, isOnByDefault: Bool) {
         if enabled == isOnByDefault {
             config.clearRuleOverride(name)
-        } else if enabled {
+            if isRuleEnabled(name, isOnByDefault: isOnByDefault) == enabled { return }
+        }
+        if enabled {
             config.enableRule(name)
         } else {
             config.disableRule(name)

@@ -204,13 +204,16 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         let key = OptionName.current(for: name)
         let value = ConfigLineSyntax.value(of: text)
         if let kind = RuleDirectiveKind(rawValue: key) {
-            let rules = value
-                .split(separator: ",")
-                .map { $0.trimmingCharacters(in: .whitespaces) }
-                .filter { !$0.isEmpty }
-            return .ruleDirective(kind: kind, rules: rules, raw: raw)
+            return .ruleDirective(kind: kind, rules: ruleNames(in: value), raw: raw)
         }
         return .option(key: key, value: value, raw: raw)
+    }
+
+    static func ruleNames(in value: String) -> [String] {
+        value
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
     }
 
     /// The name in a directive, without its `--`, and the text after it, as written.
@@ -241,10 +244,11 @@ public struct SwiftFormatConfig: Equatable, Sendable {
 
     /// Effective option values (`--indent 4` → `["indent": "4"]`). Later lines win, except that
     /// the lines of a list whose order doesn't matter add up, and that an option's earlier name
-    /// wins over its current one, as they do in SwiftFormat.
+    /// wins over its current one, as they do in SwiftFormat. That goes for each part of the file on its
+    /// own: a later part's value replaces an earlier one's.
     public var options: [String: String] {
         var values: [String: [String]] = [:]
-        for setting in countingLines.compactMap(\.setting) {
+        for setting in Self.countingLines(in: mergedOptionLines).compactMap(\.setting) {
             values[setting.key, default: []].append(setting.value)
         }
         return values.reduce(into: [:]) { result, option in
@@ -252,15 +256,14 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         }
     }
 
-    /// The project's lines without those of options that it also has under an earlier name.
-    private var countingLines: [Line] {
-        let projectLines = projectLines
-        let names = projectLines.compactMap { line in
+    /// The lines without those of options that they also have under an earlier name.
+    static func countingLines(in lines: [Line]) -> [Line] {
+        let names = lines.compactMap { line in
             if case let .option(key, _, _) = line { key } else { nil }
         }
         let overridden = RenamedOption.overridden(in: Set(names))
-        if overridden.isEmpty { return projectLines }
-        return projectLines.filter { line in
+        if overridden.isEmpty { return lines }
+        return lines.filter { line in
             if case let .option(key, _, _) = line { !overridden.contains(key) } else { true }
         }
     }
@@ -268,27 +271,29 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     /// Rules explicitly disabled via `--disable`, as written. To look for one, use
     /// ``hasRule(_:in:)``, which ignores case.
     public var disabledRules: Set<String> {
-        rules(for: .disable)
+        Set(ruleLists.disabled)
     }
 
     /// Opt-in rules explicitly enabled via `--enable`, as written. To look for one, use
     /// ``hasRule(_:in:)``, which ignores case.
     public var enabledRules: Set<String> {
-        rules(for: .enable)
+        Set(ruleLists.enabled)
     }
 
-    /// The `--rules` allowlist (only these run), from all its lines, or `nil` if not used.
+    /// The `--rules` allowlist (only these run), from all its lines that count, or `nil` if not used.
     public var explicitRules: [String]? {
-        var result: [String]?
-        for case let .ruleDirective(.rules, rules, _) in projectLines {
-            result = (result ?? []) + rules
-        }
-        return result
+        ruleLists.rules
     }
 
-    /// Whether a line of the given kind lists the rule. Like SwiftFormat, it ignores case.
+    /// Whether a line of the given kind lists the rule, and counts. Like SwiftFormat, it ignores case.
     public func hasRule(_ name: String, in kind: RuleDirectiveKind) -> Bool {
-        rules(for: kind).contains { Self.isSameRule($0, name) }
+        let lists = ruleLists
+        let names = switch kind {
+        case .enable: lists.enabled
+        case .disable: lists.disabled
+        case .rules: lists.rules ?? []
+        }
+        return names.contains { Self.isSameRule($0, name) }
     }
 
     static func isSameRule(_ name: String, _ other: String) -> Bool {
@@ -302,7 +307,7 @@ public struct SwiftFormatConfig: Equatable, Sendable {
     /// Leaves out ``commandLineOnlyLines``, and has `--header ignore` for ``gitHeaderLines``.
     /// Options have their current names, so that one added after these can replace the config's.
     public var commandLineArguments: [String] {
-        countingLines.flatMap(\.passedArguments)
+        Self.countingLines(in: mergedLines).flatMap(\.passedArguments)
     }
 
     /// The arguments to run `rule` alone, with those of the options in `keys` that the config
@@ -345,13 +350,5 @@ public struct SwiftFormatConfig: Equatable, Sendable {
         let raw = line.rendered
         return raw.contains("\n") ? ConfigLineSyntax.directive(in: raw)
             : raw.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func rules(for kind: RuleDirectiveKind) -> Set<String> {
-        var result: Set<String> = []
-        for case let .ruleDirective(lineKind, rules, _) in projectLines where lineKind == kind {
-            result.formUnion(rules)
-        }
-        return result
     }
 }

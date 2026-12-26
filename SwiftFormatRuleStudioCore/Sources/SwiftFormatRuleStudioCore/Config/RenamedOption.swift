@@ -7,7 +7,7 @@
 /// `--wrap-elements` for `--wrap-collections`. For a name that only lacks hyphens, see ``OptionName``.
 ///
 /// In a file with both names, the earlier one counts, wherever its line is. Even the lines of a list
-/// don't add up then.
+/// don't add up then. If the file has sections, that goes for each part of it on its own.
 nonisolated enum RenamedOption {
     /// SwiftFormat 0.62.1's, in the order it applies them. Of the names a file has for an option, the
     /// one furthest down this list counts. A test checks them against the linked version's.
