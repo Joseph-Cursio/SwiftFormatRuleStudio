@@ -15,8 +15,8 @@ import LintStudioCore
 ///
 /// Differences from SwiftLint's rule model:
 /// - **No severity.** SwiftFormat rules either apply or they don't.
-/// - **`isOptIn`** mirrors SwiftFormat's `(disabled)` marker: an opt-in rule is
-///   off by default and must be explicitly enabled. So is a deprecated one, which
+/// - **`isOptIn`** mirrors SwiftFormat's `(disabled)` marker, or `(disabled by default)` in
+///   newer versions: an opt-in rule is off by default and must be explicitly enabled. So is a deprecated one, which
 ///   has the `(deprecated)` marker instead. **`isOnByDefault`** covers both.
 /// - **`relatedOptions`** links a rule to the global `--options` that tune it
 ///   (e.g. `redundantSelf` ⇄ `--self`).

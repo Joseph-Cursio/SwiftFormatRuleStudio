@@ -34,7 +34,7 @@ public final class CatalogLoader: CatalogLoading {
     /// Bump when the parser's output shape changes (e.g. how option values are
     /// extracted, or which rules are enabled by default) so stale on-disk caches from an older build are ignored even
     /// when the SwiftFormat version is unchanged.
-    private static let catalogSchemaVersion = 4
+    private static let catalogSchemaVersion = 5
     private let catalogFileName = "rule_catalog_v\(catalogSchemaVersion).json"
 
     /// In-memory copy to avoid re-reading the disk cache within a session.

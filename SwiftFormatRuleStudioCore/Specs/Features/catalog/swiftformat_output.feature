@@ -30,6 +30,20 @@ Feature: What SwiftFormat says about its rules and options
         | acronyms    | off        |
         | andOperator | on         |
 
+    # SwiftFormat 0.64.8 prints these. The app links an older version, but can run the installed one instead.
+    Scenario: Newer versions mark default rules too, and say "by default"
+      Given swiftformat --rules prints:
+        """
+         acronyms (disabled by default)
+         andOperator (enabled by default)
+         redundantProperty (deprecated)
+        """
+      Then the rules are:
+        | rule              | marked     | by default |
+        | acronyms          | opt-in     | off        |
+        | andOperator       |            | on         |
+        | redundantProperty | deprecated | off        |
+
     # SwiftFormat has every deprecated rule off until it is enabled, but marks it (deprecated) in place of (disabled).
     Scenario: Deprecated rules are off
       Given swiftformat --rules prints:
