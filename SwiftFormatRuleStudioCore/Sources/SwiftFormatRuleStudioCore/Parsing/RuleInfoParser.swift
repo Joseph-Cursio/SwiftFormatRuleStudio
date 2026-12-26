@@ -45,6 +45,10 @@ public enum RuleInfoParser {
     private static let optionsHeader = "Options:"
     private static let examplesHeader = "Examples:"
 
+    /// What newer versions of SwiftFormat, such as 0.64.8, print on a line of its own under the
+    /// description. `--rules` says the same, so it isn't kept as part of the text.
+    private static let defaultMarkers: Set<String> = ["(enabled by default)", "(disabled by default)"]
+
     /// Parses the bulk `swiftformat --ruleinfo` output (every rule, no argument)
     /// into a `ruleName → description` map. A rule's description is the first
     /// non-blank line(s) after its name, up to the next blank line or
@@ -60,6 +64,7 @@ public enum RuleInfoParser {
                 .map { $0.trimmingCharacters(in: .whitespaces) }
                 .drop(while: \.isEmpty)
                 .prefix { !$0.isEmpty && $0 != optionsHeader && $0 != examplesHeader }
+                .filter { !defaultMarkers.contains($0) }
             if !description.isEmpty {
                 result[block.ruleName] = description.joined(separator: " ")
             }
@@ -153,7 +158,7 @@ public enum RuleInfoParser {
         }
 
         private mutating func appendDescription(_ trimmed: String) {
-            if !trimmed.isEmpty {
+            if !trimmed.isEmpty, !RuleInfoParser.defaultMarkers.contains(trimmed) {
                 descriptionLines.append(trimmed)
             }
         }

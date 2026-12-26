@@ -151,6 +151,39 @@ struct RuleInfoParserTests {
         #expect(map.count == 2)
     }
 
+    // The same two as 0.64.8 prints them, with whether each is on by default under its description.
+    static let bulkWithMarkers = bulk
+        .replacing("is capitalized.\n", with: "is capitalized.\n(disabled by default)\n")
+        .replacing("while conditions.\n", with: "while conditions.\n(enabled by default)\n")
+
+    @Test("Whether a rule is on by default isn't part of its description")
+    func defaultMarkersAreLeftOut() {
+        let map = RuleInfoParser.descriptions(
+            from: Self.bulkWithMarkers,
+            knownRuleNames: ["acronyms", "andOperator"]
+        )
+        #expect(map["acronyms"] == "Capitalize acronyms when the first character is capitalized.")
+        #expect(map["andOperator"] == "Prefer comma over && in if, guard or while conditions.")
+
+        let info = RuleInfoParser.parse(Self.bulkWithMarkers)
+        #expect(info.ruleDescription == "Capitalize acronyms when the first character is capitalized.")
+        #expect(info.relatedOptions == ["--acronyms"])
+    }
+
+    @Test("Why a rule is deprecated stays in its description")
+    func deprecationIsKept() {
+        let info = RuleInfoParser.parse("""
+
+        sortedImports
+
+        Sort import statements alphabetically.
+
+        (deprecated: Renamed to `sortImports`.)
+        """)
+        #expect(info.ruleDescription
+            == "Sort import statements alphabetically. (deprecated: Renamed to `sortImports`.)")
+    }
+
     @Test("Bulk output maps each option to every rule that lists it, sorted")
     func bulkOptions() {
         let output = """
