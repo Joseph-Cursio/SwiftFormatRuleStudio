@@ -189,9 +189,9 @@ struct ConfigView: View {
     /// mirror of the Options panel's "Used by" caption. `nil` when the rule has
     /// no options.
     private func usesText(for rule: FormatRule) -> String? {
-        let keys = OptionRuleUsage.optionKeys(forRule: rule.name)
-        guard !keys.isEmpty else { return nil }
-        return "Uses " + keys.map { "--\($0)" }.joined(separator: ", ")
+        let options = catalog.options.tuning(rule: rule.name)
+        guard !options.isEmpty else { return nil }
+        return "Uses " + options.map(\.name).joined(separator: ", ")
     }
 
     private var allRules: [FormatRule] {
@@ -222,7 +222,7 @@ struct ConfigView: View {
     /// Whether any rule that consumes this option is currently enabled, so the
     /// option is actually in effect.
     private func isOptionActive(_ option: FormatOption) -> Bool {
-        OptionRuleUsage.rules(forOptionKey: option.key).contains { name in
+        option.ruleNames.contains { name in
             guard let rule = catalog.catalog?.rule(named: name) else { return false }
             return config.isRuleEnabled(rule.name, isOnByDefault: rule.isOnByDefault)
         }

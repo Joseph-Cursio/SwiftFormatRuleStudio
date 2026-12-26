@@ -41,18 +41,24 @@ public struct FormatOption: Codable, Identifiable, Sendable, Hashable {
     /// the value after "Defaults to").
     public let defaultValue: String?
 
+    /// The rules this option tunes, sorted. It does nothing unless one of them is enabled.
+    /// They are read from the running SwiftFormat's `--ruleinfo`, as they differ between versions.
+    public let ruleNames: [String]
+
     public init(
         name: String,
         summary: String,
         kind: FormatOptionKind = .string,
         allowedValues: [String] = [],
-        defaultValue: String? = nil
+        defaultValue: String? = nil,
+        ruleNames: [String] = []
     ) {
         self.name = name
         self.summary = summary
         self.kind = kind
         self.allowedValues = allowedValues
         self.defaultValue = defaultValue
+        self.ruleNames = ruleNames
     }
 
     /// The option name without its leading dashes, e.g. `"self"`.
@@ -67,4 +73,11 @@ public struct FormatOption: Codable, Identifiable, Sendable, Hashable {
     // MARK: - Identifiable
 
     public var id: String { name }
+}
+
+public extension Sequence<FormatOption> {
+    /// The options that tune the given rule, sorted by key.
+    func tuning(rule ruleName: String) -> [FormatOption] {
+        filter { $0.ruleNames.contains(ruleName) }.sorted { $0.key < $1.key }
+    }
 }

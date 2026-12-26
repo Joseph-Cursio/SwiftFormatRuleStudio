@@ -17,15 +17,17 @@ import Foundation
 /// The value `kind`, `allowedValues`, and `defaultValue` are inferred from the
 /// blurb on a best-effort basis (refined later in the Options panel work).
 public enum OptionsParser {
-    /// Parses `swiftformat --options` output into `FormatOption` values.
-    public static func parse(_ output: String) -> [FormatOption] {
+    /// Parses `swiftformat --options` output into `FormatOption` values. `ruleNames` gives the rules
+    /// each option tunes, by its flag: see `RuleInfoParser.ruleNamesByOption(from:knownRuleNames:)`.
+    public static func parse(_ output: String, ruleNames: [String: [String]] = [:]) -> [FormatOption] {
         var options: [FormatOption] = []
         var currentName: String?
         var blurbParts: [String] = []
 
         func flush() {
             guard let name = currentName else { return }
-            options.append(makeOption(name: name, blurb: blurbParts.joined(separator: " ")))
+            let blurb = blurbParts.joined(separator: " ")
+            options.append(makeOption(name: name, blurb: blurb, ruleNames: ruleNames[name] ?? []))
             currentName = nil
             blurbParts = []
         }
@@ -63,7 +65,7 @@ public enum OptionsParser {
 
     // MARK: - Inference
 
-    private static func makeOption(name: String, blurb: String) -> FormatOption {
+    private static func makeOption(name: String, blurb: String, ruleNames: [String]) -> FormatOption {
         let quoted = quotedTokens(in: blurb)
         let defaultValue = inferDefault(blurb: blurb, quoted: quoted)
         let kind = inferKind(blurb: blurb, quoted: quoted, defaultValue: defaultValue)
@@ -74,7 +76,8 @@ public enum OptionsParser {
             summary: blurb,
             kind: kind,
             allowedValues: allowedValues,
-            defaultValue: defaultValue
+            defaultValue: defaultValue,
+            ruleNames: ruleNames
         )
     }
 

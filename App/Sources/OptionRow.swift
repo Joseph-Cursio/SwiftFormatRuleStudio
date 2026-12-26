@@ -70,7 +70,7 @@ struct OptionRow: View {
     /// enabled). In the by-option view this reads "Used by <rules>"; in the
     /// by-rule view it shows only the *other* rules a shared option also drives.
     private var usedByText: String? {
-        let rules = OptionRuleUsage.rules(forOptionKey: option.key)
+        let rules = option.ruleNames
         guard !rules.isEmpty else { return nil }
         guard let currentRuleName else {
             return "Used by \(rules.joined(separator: ", "))"

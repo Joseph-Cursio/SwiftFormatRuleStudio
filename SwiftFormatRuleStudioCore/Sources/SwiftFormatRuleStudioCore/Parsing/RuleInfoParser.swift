@@ -46,48 +46,58 @@ public enum RuleInfoParser {
     private static let examplesHeader = "Examples:"
 
     /// Parses the bulk `swiftformat --ruleinfo` output (every rule, no argument)
-    /// into a `ruleName → description` map. Each rule block starts with the rule
-    /// name left-aligned on its own line; its description is the following
-    /// non-blank line(s), up to the next blank line or `Options:` / `Examples:`.
+    /// into a `ruleName → description` map. A rule's description is the first
+    /// non-blank line(s) after its name, up to the next blank line or
+    /// `Options:` / `Examples:`.
     /// `knownRuleNames` disambiguates header lines from prose.
     public static func descriptions(
         from bulkOutput: String,
         knownRuleNames: Set<String>
     ) -> [String: String] {
         var result: [String: String] = [:]
-        let lines = bulkOutput.components(separatedBy: "\n")
-        var index = 0
-        while index < lines.count {
-            let line = lines[index]
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            // A rule header: left-aligned (no leading/trailing space) and a known name.
-            guard line == trimmed, knownRuleNames.contains(trimmed) else {
-                index += 1
-                continue
+        for block in blocks(in: bulkOutput, knownRuleNames: knownRuleNames) {
+            let description = block.lines
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .drop(while: \.isEmpty)
+                .prefix { !$0.isEmpty && $0 != optionsHeader && $0 != examplesHeader }
+            if !description.isEmpty {
+                result[block.ruleName] = description.joined(separator: " ")
             }
-            var cursor = index + 1
-            while cursor < lines.count, lines[cursor].trimmingCharacters(in: .whitespaces).isEmpty {
-                cursor += 1
-            }
-            var descriptionLines: [String] = []
-            while cursor < lines.count {
-                let candidate = lines[cursor]
-                let candidateTrimmed = candidate.trimmingCharacters(in: .whitespaces)
-                if candidateTrimmed.isEmpty
-                    || candidateTrimmed == optionsHeader
-                    || candidateTrimmed == examplesHeader
-                    || (candidate == candidateTrimmed && knownRuleNames.contains(candidateTrimmed)) {
-                    break
-                }
-                descriptionLines.append(candidateTrimmed)
-                cursor += 1
-            }
-            if !descriptionLines.isEmpty {
-                result[trimmed] = descriptionLines.joined(separator: " ")
-            }
-            index = cursor
         }
         return result
+    }
+
+    /// Parses the same bulk output into the rules that list each option, sorted, by
+    /// the option's flag: `["--self": ["redundantSelf"]]`.
+    public static func ruleNamesByOption(
+        from bulkOutput: String,
+        knownRuleNames: Set<String>
+    ) -> [String: [String]] {
+        var result: [String: Set<String>] = [:]
+        for block in blocks(in: bulkOutput, knownRuleNames: knownRuleNames) {
+            var accumulator = SectionAccumulator()
+            block.lines.forEach { accumulator.consume($0) }
+            for option in accumulator.relatedOptions {
+                result[option, default: []].insert(block.ruleName)
+            }
+        }
+        return result.mapValues { $0.sorted() }
+    }
+
+    /// Splits the bulk output at each rule's name, which is left-aligned on a line of its own.
+    private static func blocks(
+        in bulkOutput: String,
+        knownRuleNames: Set<String>
+    ) -> [(ruleName: String, lines: [String])] {
+        var blocks: [(ruleName: String, lines: [String])] = []
+        for line in bulkOutput.components(separatedBy: "\n") {
+            if knownRuleNames.contains(line) {
+                blocks.append((ruleName: line, lines: []))
+            } else if !blocks.isEmpty {
+                blocks[blocks.count - 1].lines.append(line)
+            }
+        }
+        return blocks
     }
 
     /// Parses `swiftformat --ruleinfo <name>` output into a `ParsedRuleInfo`.

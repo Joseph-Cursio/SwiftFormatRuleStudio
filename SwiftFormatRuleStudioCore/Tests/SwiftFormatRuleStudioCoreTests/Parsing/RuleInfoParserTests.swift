@@ -150,4 +150,41 @@ struct RuleInfoParserTests {
         #expect(map["andOperator"] == "Prefer comma over && in if, guard or while conditions.")
         #expect(map.count == 2)
     }
+
+    @Test("Bulk output maps each option to every rule that lists it, sorted")
+    func bulkOptions() {
+        let output = """
+        wrapAttributes
+
+        Wrap @attributes onto a separate line.
+
+        Options:
+
+        --func-attributes  Function @attributes: "preserve", "prev-line", or "same-line"
+        --type-attributes  Type @attributes: "preserve", "prev-line", or "same-line"
+
+        Examples:
+
+        - @objc func foo() {}
+        --not-an-option
+
+        extensionAttributes
+
+        Hoist common member attributes onto the extension.
+        --mentioned in the description
+
+        Options:
+
+        --type-attributes  Type @attributes: "preserve", "prev-line", or "same-line"
+
+        """
+        let usage = RuleInfoParser.ruleNamesByOption(
+            from: output,
+            knownRuleNames: ["wrapAttributes", "extensionAttributes"]
+        )
+        #expect(usage == [
+            "--func-attributes": ["wrapAttributes"],
+            "--type-attributes": ["extensionAttributes", "wrapAttributes"],
+        ])
+    }
 }

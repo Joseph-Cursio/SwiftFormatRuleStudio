@@ -139,14 +139,16 @@ extension TuneModelTests {
                 summary: "",
                 kind: .enumeration,
                 allowedValues: ["before-first", "after-first"],
-                defaultValue: "preserve"
+                defaultValue: "preserve",
+                ruleNames: ["wrapArguments"]
             ),
             FormatOption(
                 name: "--closing-paren",
                 summary: "",
                 kind: .boolean,
                 allowedValues: ["true", "false"],
-                defaultValue: "true"
+                defaultValue: "true",
+                ruleNames: ["wrapArguments"]
             ),
         ]
         probe.arm()
