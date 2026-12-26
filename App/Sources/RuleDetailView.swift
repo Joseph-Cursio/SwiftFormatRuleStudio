@@ -28,22 +28,22 @@ struct RuleDetailView: View {
 
     private func enabledBinding(for rule: FormatRule) -> Binding<Bool> {
         Binding(
-            get: { config.isRuleEnabled(rule.name, isOptIn: rule.isOptIn) },
-            set: { config.setRuleEnabled(rule.name, enabled: $0, isOptIn: rule.isOptIn) }
+            get: { config.isRuleEnabled(rule.name, isOnByDefault: rule.isOnByDefault) },
+            set: { config.setRuleEnabled(rule.name, enabled: $0, isOnByDefault: rule.isOnByDefault) }
         )
     }
 
     /// Whether the rule's enabled state differs from its SwiftFormat default
-    /// (opt-in rules default off; the rest default on).
+    /// (opt-in and deprecated rules default off; the rest default on).
     private func isRuleOverridden(_ rule: FormatRule) -> Bool {
-        config.isRuleEnabled(rule.name, isOptIn: rule.isOptIn) != !rule.isOptIn
+        config.isRuleEnabled(rule.name, isOnByDefault: rule.isOnByDefault) != rule.isOnByDefault
     }
 
     /// Title color: green when enabled away from a default-off, red when disabled
     /// away from a default-on, primary when at the default.
     private func ruleStatusColor(for rule: FormatRule) -> Color {
         guard isRuleOverridden(rule) else { return .primary }
-        return config.isRuleEnabled(rule.name, isOptIn: rule.isOptIn) ? .green : .red
+        return config.isRuleEnabled(rule.name, isOnByDefault: rule.isOnByDefault) ? .green : .red
     }
 
     private func detail(for rule: FormatRule) -> some View {
@@ -82,14 +82,14 @@ struct RuleDetailView: View {
                 .toggleStyle(.switch)
             if isRuleOverridden(rule) {
                 Button {
-                    config.setRuleEnabled(rule.name, enabled: !rule.isOptIn, isOptIn: rule.isOptIn)
+                    config.setRuleEnabled(rule.name, enabled: rule.isOnByDefault, isOnByDefault: rule.isOnByDefault)
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
                         .accessibilityLabel("Reset to default")
                 }
                 .buttonStyle(.borderless)
                 .controlSize(.small)
-                .help("Reset to default (\(rule.isOptIn ? "off" : "on"))")
+                .help("Reset to default (\(rule.isOnByDefault ? "on" : "off"))")
             }
         }
     }

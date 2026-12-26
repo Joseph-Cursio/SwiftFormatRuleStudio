@@ -34,8 +34,9 @@ An edit opens the file first, if it isn't open.
 | `When the option {string} is set to {string}` | The option gets this value, as when it is chosen from the option's menu or adopted in the Tune tab. The name has no `--`. | `ConfigModel.setOption(key:value:)`. |
 | `When the option {string} is reset` | Its reset button, or its menu's "(omitted)". | `ConfigModel.removeOption(key:)`. |
 | `When {string} is typed for the option {string}, whose default is {string}` | Text is typed into the option's field. | `ConfigModel.enterOption(_:text:)`. |
-| `When the default rule {word} is turned {word}` | The switch of a rule that is on unless it is disabled, `on` or `off`. | `ConfigModel.setRuleEnabled(_:enabled:isOptIn:)`. |
+| `When the default rule {word} is turned {word}` | The switch of a rule that is on unless it is disabled, `on` or `off`. | `ConfigModel.setRuleEnabled(_:enabled:isOnByDefault:)`. |
 | `When the opt-in rule {word} is turned {word}` | The switch of a rule that is off unless it is enabled. | The same. |
+| `When the deprecated rule {word} is turned {word}` | The switch of a rule SwiftFormat marks as deprecated. | The same, with the default of the `FormatRule`. |
 | `When the preset {word} is applied` | A preset is chosen from the Presets menu, by its name. | `ConfigModel.apply(_:)`. |
 | `When another program changes the file to:` and a doc string | The file on disk changes while it is open. | What reading it gives from now on. |
 | `When the edits are reverted` | The Revert button. | `ConfigModel.revert()`. |
@@ -59,8 +60,9 @@ A table lists everything, in order, except that of the categories, which lists t
 | `Then the edited file, with Windows line endings, is:` and a doc string | The same, with a carriage return before every line break. | The same. |
 | `Then there are unsaved changes` | The Save button is enabled. | `ConfigModel.canSave`. |
 | `Then there is nothing to save` | The edited text is the opened or saved one. | `ConfigModel.isDirty`. |
-| `Then the default rule {word} is shown {word}` | The app shows a rule that is on unless disabled as `on` or `off`. This opens the file too. | `ConfigModel.isRuleEnabled(_:isOptIn:)`. |
+| `Then the default rule {word} is shown {word}` | The app shows a rule that is on unless disabled as `on` or `off`. This opens the file too. | `ConfigModel.isRuleEnabled(_:isOnByDefault:)`. |
 | `Then the opt-in rule {word} is shown {word}` | The same, for a rule that is off unless enabled. | The same. |
+| `Then the deprecated rule {word} is shown {word}` | The same, for a rule SwiftFormat marks as deprecated. | The same, with the default of the `FormatRule`. |
 | `Then the rules are:` and a table of `rule`, `by default`, `marked` | The rules read. **by default** is `on` or `off`, and **marked** is `opt-in`, `deprecated` or empty. | The `FormatRule` made from each entry. |
 | `Then the rule is {word}, described as {string}` | The rule's name and description. | `ParsedRuleInfo`. |
 | `Then its options are {string}` | The options that tune it, in the order printed. | `ParsedRuleInfo.relatedOptions`. |

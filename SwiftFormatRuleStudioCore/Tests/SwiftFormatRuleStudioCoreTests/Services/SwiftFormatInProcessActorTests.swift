@@ -4,6 +4,7 @@
 //
 
 import Foundation
+@testable import SwiftFormat
 @testable import SwiftFormatRuleStudioCore
 import Testing
 
@@ -37,6 +38,15 @@ struct SwiftFormatInProcessActorTests {
         #expect(rules.contains { $0.name == "redundantSelf" && !$0.isOptIn })
         #expect(rules.contains { $0.name == "acronyms" && $0.isOptIn })
         #expect(rules.contains { $0.name == "sortedImports" && $0.isDeprecated })
+    }
+
+    @Test("The rules that are on by default are the ones SwiftFormat has on")
+    func defaultRulesMatchSwiftFormat() async throws {
+        let catalog = try await CatalogLoader(cli: SwiftFormatInProcessActor(), cache: nil).loadCatalog()
+        let onByDefault = catalog.rules.filter(\.isEnabled).map(\.name)
+        #expect(Set(onByDefault) == Set(FormatRules.default.map(\.name)))
+        let deprecated = catalog.rules.filter(\.isDeprecated)
+        #expect(deprecated.isEmpty == false) // else this says nothing about them
     }
 
     @Test("OptionsParser reads the in-process option list")

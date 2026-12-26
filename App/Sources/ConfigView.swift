@@ -195,7 +195,7 @@ struct ConfigView: View {
     }
 
     private var enabledRuleCount: Int {
-        allRules.count { config.isRuleEnabled($0.name, isOptIn: $0.isOptIn) }
+        allRules.count { config.isRuleEnabled($0.name, isOnByDefault: $0.isOnByDefault) }
     }
 
     private var filteredRules: [FormatRule] {
@@ -206,13 +206,13 @@ struct ConfigView: View {
 
     private func ruleBinding(_ rule: FormatRule) -> Binding<Bool> {
         Binding(
-            get: { config.isRuleEnabled(rule.name, isOptIn: rule.isOptIn) },
-            set: { config.setRuleEnabled(rule.name, enabled: $0, isOptIn: rule.isOptIn) }
+            get: { config.isRuleEnabled(rule.name, isOnByDefault: rule.isOnByDefault) },
+            set: { config.setRuleEnabled(rule.name, enabled: $0, isOnByDefault: rule.isOnByDefault) }
         )
     }
 
     private func isRuleEnabled(_ rule: FormatRule) -> Bool {
-        config.isRuleEnabled(rule.name, isOptIn: rule.isOptIn)
+        config.isRuleEnabled(rule.name, isOnByDefault: rule.isOnByDefault)
     }
 
     /// Whether any rule that consumes this option is currently enabled, so the
@@ -220,7 +220,7 @@ struct ConfigView: View {
     private func isOptionActive(_ option: FormatOption) -> Bool {
         OptionRuleUsage.rules(forOptionKey: option.key).contains { name in
             guard let rule = catalog.catalog?.rule(named: name) else { return false }
-            return config.isRuleEnabled(rule.name, isOptIn: rule.isOptIn)
+            return config.isRuleEnabled(rule.name, isOnByDefault: rule.isOnByDefault)
         }
     }
 

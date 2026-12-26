@@ -119,19 +119,19 @@ struct ConfigModelTests {
         model.load(from: nil)
 
         // Disable a default-on rule → recorded in --disable.
-        model.setRuleEnabled("redundantSelf", enabled: false, isOptIn: false)
+        model.setRuleEnabled("redundantSelf", enabled: false, isOnByDefault: true)
         #expect(model.config.disabledRules.contains("redundantSelf"))
-        #expect(model.isRuleEnabled("redundantSelf", isOptIn: false) == false)
+        #expect(model.isRuleEnabled("redundantSelf", isOnByDefault: true) == false)
 
         // Re-enable it (back to default) → override cleared, nothing written.
-        model.setRuleEnabled("redundantSelf", enabled: true, isOptIn: false)
+        model.setRuleEnabled("redundantSelf", enabled: true, isOnByDefault: true)
         #expect(model.config.disabledRules.isEmpty)
         #expect(model.config.serialized().isEmpty)
 
         // Enable an opt-in rule → recorded in --enable.
-        model.setRuleEnabled("isEmpty", enabled: true, isOptIn: true)
+        model.setRuleEnabled("isEmpty", enabled: true, isOnByDefault: false)
         #expect(model.config.enabledRules.contains("isEmpty"))
-        #expect(model.isRuleEnabled("isEmpty", isOptIn: true))
+        #expect(model.isRuleEnabled("isEmpty", isOnByDefault: false))
     }
 
     @Test("commandLineArguments reflect edits")
@@ -139,7 +139,7 @@ struct ConfigModelTests {
         let model = ConfigModel()
         model.load(from: nil)
         model.setOption(key: "indent", value: "4")
-        model.setRuleEnabled("redundantSelf", enabled: false, isOptIn: false)
+        model.setRuleEnabled("redundantSelf", enabled: false, isOnByDefault: true)
 
         #expect(model.commandLineArguments == ["--indent", "4", "--disable", "redundantSelf"])
     }

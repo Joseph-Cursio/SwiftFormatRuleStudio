@@ -3,6 +3,7 @@ Feature: Editing the .swiftformat file
   lines stay as they are, and a rule put back to its default leaves no trace. Nothing is written until it is saved.
 
   A default rule is one SwiftFormat runs unless it is disabled, and an opt-in rule one it runs only if it is enabled.
+  A deprecated rule is off until it is enabled, like an opt-in one.
 
   Rule: Setting an option changes its first line
 
@@ -340,6 +341,21 @@ Feature: Editing the .swiftformat file
         --disable todos
         """
 
+    Scenario: A deprecated rule turned on is enabled, and turned off again leaves nothing
+      Given the .swiftformat file:
+        """
+        --indent 4
+        """
+      When the deprecated rule sortedImports is turned on
+      Then the edited file is:
+        """
+        --indent 4
+        --enable sortedImports
+        """
+      And the deprecated rule sortedImports is shown on
+      When the deprecated rule sortedImports is turned off
+      Then there is nothing to save
+
     Scenario: An opt-in rule that is explicitly disabled moves to the other list
       Given the .swiftformat file:
         """
@@ -493,6 +509,7 @@ Feature: Editing the .swiftformat file
         """
       Then the default rule redundantSelf is shown on
       And the opt-in rule isEmpty is shown off
+      And the deprecated rule sortedImports is shown off
 
     # SwiftFormat applies --disable first and then --enable, whichever line comes first:
     # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/33

@@ -66,6 +66,7 @@ struct CatalogLoaderTests {
         #expect(catalog.rules.map(\.name) == ["acronyms", "andOperator", "redundantProperty", "redundantSelf"])
         #expect(catalog.rule(named: "acronyms")?.isOptIn == true)
         #expect(catalog.rule(named: "redundantProperty")?.isDeprecated == true)
+        #expect(catalog.rules.filter(\.isEnabled).map(\.name) == ["andOperator", "redundantSelf"])
         #expect(catalog.activeRules.contains { $0.name == "redundantProperty" } == false)
         #expect(catalog.options.map(\.name) == ["--self", "--indent"])
     }
@@ -99,6 +100,22 @@ struct CatalogLoaderTests {
 
         #expect(countAfterSecond == 1) // no second fetch
         #expect(catalog.rules.count == 4)
+    }
+
+    /// Up to version 3 of the cached catalog, deprecated rules were stored as enabled.
+    @Test("A catalog cached before deprecated rules were off isn't used")
+    func olderCacheIsIgnored() async throws {
+        let cache = makeCache()
+        let stale = FormatRule(name: "redundantProperty", ruleDescription: "", isEnabled: true, isDeprecated: true)
+        try cache.saveCodable(
+            RuleCatalog(swiftFormatVersion: "0.61.1", rules: [stale], options: []),
+            to: "rule_catalog_v3.json"
+        )
+
+        let catalog = try await CatalogLoader(cli: makeCLI(), cache: cache).loadCatalog()
+
+        #expect(catalog.rules.count == 4)
+        #expect(catalog.rule(named: "redundantProperty")?.isEnabled == false)
     }
 
     @Test("A version change invalidates the cache")

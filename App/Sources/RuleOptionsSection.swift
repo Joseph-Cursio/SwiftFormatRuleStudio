@@ -52,7 +52,7 @@ struct RuleOptionsSection: View {
                             option: option,
                             config: config,
                             currentRuleName: rule.name,
-                            isActive: config.isRuleEnabled(rule.name, isOptIn: rule.isOptIn)
+                            isActive: config.isRuleEnabled(rule.name, isOnByDefault: rule.isOnByDefault)
                         )
                         .padding(.vertical, 2)
                     }

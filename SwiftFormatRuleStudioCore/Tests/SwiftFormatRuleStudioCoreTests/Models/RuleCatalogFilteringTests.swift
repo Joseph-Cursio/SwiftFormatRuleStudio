@@ -81,6 +81,15 @@ struct RuleCatalogFilteringTests {
         #expect(defaultOn.contains { $0.name == "indent" })
     }
 
+    @Test("A deprecated rule is neither a default rule nor an opt-in one", arguments: [
+        RuleAvailability.defaultOn, .optIn,
+    ])
+    func deprecatedAvailability(availability: RuleAvailability) {
+        let result = makeCatalog().filteredRules(RuleFilter(availability: availability, includeDeprecated: true))
+        #expect(result.isEmpty == false)
+        #expect(result.contains { $0.name == "sortedImports" } == false)
+    }
+
     @Test("Facets combine (search + category)")
     func combinedFacets() {
         let result = makeCatalog().filteredRules(RuleFilter(searchText: "self", category: .redundancy))

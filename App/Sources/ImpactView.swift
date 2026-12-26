@@ -241,7 +241,7 @@ struct ImpactView: View {
     /// plus any explicitly enabled opt-in rules).
     private var enabledRuleCount: Int {
         guard let rules = catalog.catalog?.rules else { return 0 }
-        return rules.count { config.isRuleEnabled($0.name, isOptIn: $0.isOptIn) }
+        return rules.count { config.isRuleEnabled($0.name, isOnByDefault: $0.isOnByDefault) }
     }
 
     private var disabledRuleCount: Int {

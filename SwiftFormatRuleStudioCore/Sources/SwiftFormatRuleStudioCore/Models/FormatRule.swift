@@ -16,7 +16,8 @@ import LintStudioCore
 /// Differences from SwiftLint's rule model:
 /// - **No severity.** SwiftFormat rules either apply or they don't.
 /// - **`isOptIn`** mirrors SwiftFormat's `(disabled)` marker: an opt-in rule is
-///   off by default and must be explicitly enabled.
+///   off by default and must be explicitly enabled. So is a deprecated one, which
+///   has the `(deprecated)` marker instead. **`isOnByDefault`** covers both.
 /// - **`relatedOptions`** links a rule to the global `--options` that tune it
 ///   (e.g. `redundantSelf` ⇄ `--self`).
 public struct FormatRule: LintRule, Codable, Identifiable, Sendable, Hashable {
@@ -29,14 +30,14 @@ public struct FormatRule: LintRule, Codable, Identifiable, Sendable, Hashable {
     /// Convenience grouping for the UI. See `FormatRuleCategory`.
     public let category: FormatRuleCategory
 
-    /// Whether the rule is on by default. Opt-in rules carry SwiftFormat's
-    /// `(disabled)` marker and must be explicitly enabled.
+    /// Whether the rule carries SwiftFormat's `(disabled)` marker, and must be explicitly
+    /// enabled. A rule without it can be off by default too: see ``isOnByDefault``.
     public let isOptIn: Bool
 
     /// Whether the rule is currently enabled in the active configuration.
     public let isEnabled: Bool
 
-    /// Whether SwiftFormat marks this rule `(deprecated)`.
+    /// Whether SwiftFormat marks this rule `(deprecated)`. It is off by default then.
     public let isDeprecated: Bool
 
     /// Global options that influence this rule, e.g. `["--self"]`.
@@ -48,7 +49,7 @@ public struct FormatRule: LintRule, Codable, Identifiable, Sendable, Hashable {
     public let example: String?
 
     /// Creates a rule enabled the way SwiftFormat enables it by default:
-    /// opt-in rules start off, the rest start on.
+    /// opt-in and deprecated rules start off, the rest start on.
     public init(
         name: String,
         ruleDescription: String,
@@ -61,7 +62,7 @@ public struct FormatRule: LintRule, Codable, Identifiable, Sendable, Hashable {
         self.init(
             name: name,
             ruleDescription: ruleDescription,
-            isEnabled: !isOptIn,
+            isEnabled: Self.isOnByDefault(isOptIn: isOptIn, isDeprecated: isDeprecated),
             category: category,
             isOptIn: isOptIn,
             isDeprecated: isDeprecated,
@@ -89,6 +90,15 @@ public struct FormatRule: LintRule, Codable, Identifiable, Sendable, Hashable {
         self.isDeprecated = isDeprecated
         self.relatedOptions = relatedOptions
         self.example = example
+    }
+
+    /// Whether SwiftFormat runs the rule when the configuration says nothing about it.
+    public var isOnByDefault: Bool {
+        Self.isOnByDefault(isOptIn: isOptIn, isDeprecated: isDeprecated)
+    }
+
+    private static func isOnByDefault(isOptIn: Bool, isDeprecated: Bool) -> Bool {
+        !isOptIn && !isDeprecated
     }
 
     /// The reconstructed "before" snippet from `example`, suitable for feeding

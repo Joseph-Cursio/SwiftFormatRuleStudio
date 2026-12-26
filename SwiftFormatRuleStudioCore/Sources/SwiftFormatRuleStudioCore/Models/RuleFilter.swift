@@ -9,7 +9,7 @@ import Foundation
 public enum RuleAvailability: String, CaseIterable, Sendable, Identifiable {
     /// All rules regardless of default state.
     case all
-    /// Rules that are on by default (not opt-in).
+    /// Rules that are on by default (neither opt-in nor deprecated).
     case defaultOn
     /// Opt-in rules (SwiftFormat's `(disabled)` marker).
     case optIn
