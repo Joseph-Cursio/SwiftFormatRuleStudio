@@ -19,6 +19,10 @@ extension StudioSteps {
         try registry.define("it is parsed") { world, _ in
             try await world.open()
         }
+        try defineFileChecks(in: &registry)
+    }
+
+    private static func defineFileChecks(in registry: inout StepRegistry<StudioWorld>) throws {
         try registry.define("the option {string} is {string}") { world, context in
             let texts = texts(context)
             try await world.expectOption(texts[0], is: texts[1])
@@ -43,6 +47,10 @@ extension StudioSteps {
         try registry.define("there is no allowlist") { world, _ in
             let actual = try await world.opened().config.explicitRules
             try expect(actual == nil, "The allowlist is \(actual ?? []).")
+        }
+        try registry.define("the ignored sections are {string}") { world, context in
+            let actual = try await world.opened().ignoredSections
+            try expectEqual(actual, names(text(context)), what: "The ignored sections")
         }
         try registry.define("serializing it gives back the same text") { world, _ in
             let model = try await world.opened()

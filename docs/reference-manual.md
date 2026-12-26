@@ -173,6 +173,27 @@ The same goes for options that SwiftFormat has renamed, such as `--wrap-elements
 SwiftFormat uses the value of the earlier one, wherever its line is, and so does the app. It shows
 `--commas inline` as `never`, the word `--trailing-commas` has for it.
 
+A line such as `[Tests]` starts a section. One with a `--filter` has settings for the files it matches:
+
+```
+--indent 4
+
+[Tests]
+--filter **/Tests/**
+--indent 2
+```
+
+The app has one set of settings for every file, so it ignores such a section, and an edit leaves it
+as it is. Only a preset removes it, as that replaces the whole file. The Config tab lists the
+sections it ignores. The audit, the Tune tab and the preview use the other
+settings for every file, the ones a section is for included. A section without a `--filter` is for
+every file, and the app reads and edits it like the rest of the file. SwiftFormat reads each of those
+parts on its own, though: a later one that sets the same list, such as `--acronyms`, or has `--rules`
+replaces what the earlier ones say, where the app adds them up.
+
+SwiftFormat before 0.64.5 applies the settings of a section to every file, whatever its `--filter`,
+unless you pass the file with `--config`.
+
 Options that SwiftFormat takes only on its command line, such as `--output`, `--cache`,
 `--report` and `--lint`, don't belong in this file: `swiftformat` refuses a file that has
 one. The app keeps such a line in the file but never passes it to SwiftFormat, as some of

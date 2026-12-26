@@ -276,11 +276,11 @@ Feature: The .swiftformat file
       Then the option "indent" isn't set
       And serializing it gives back the same text
 
-    # SwiftFormat's README says that a section's options are for the files its --filter matches. The app reads them as
-    # the project's. Should it read sections, or say that it doesn't?
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/43
-    @undecided
-    Scenario: The options of a [section] are read as the whole project's
+  Rule: A [section] with a --filter is only for some files, so it is ignored
+
+    The app has one set of settings for every file.
+
+    Scenario: The settings of a [section] with a --filter aren't the project's
       Given the .swiftformat file:
         """
         --indent 4
@@ -288,9 +288,29 @@ Feature: The .swiftformat file
         [Tests]
         --filter **/Tests/**
         --indent 2
+        --disable todos
         """
       When it is parsed
-      Then the option "indent" is "2"
+      Then the ignored sections are "[Tests]"
+      And the option "indent" is "4"
+      And the disabled rules, in any order, are ""
+      And the command-line arguments are:
+        | --indent |
+        | 4        |
+      And serializing it gives back the same text
+
+    Scenario: The settings of a [section] without a --filter are the project's
+      Given the .swiftformat file:
+        """
+        --indent 4
+
+        [Rules]
+        --disable todos
+        """
+      When it is parsed
+      Then the ignored sections are ""
+      And the option "indent" is "4"
+      And the disabled rules, in any order, are "todos"
       And serializing it gives back the same text
 
   Rule: The arguments for SwiftFormat are the file's directives, in order

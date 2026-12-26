@@ -54,6 +54,7 @@ A table lists everything, in order, except that of the categories, which lists t
 | `Then the disabled rules, in any order, are {string}` | The rules it disables. | `SwiftFormatConfig.disabledRules`. |
 | `Then the allowlist is {string}` | The rules after `--rules`, in the order written. | `SwiftFormatConfig.explicitRules`. |
 | `Then there is no allowlist` | It has no `--rules`. | The same, nil. |
+| `Then the ignored sections are {string}` | The first lines of the sections the app leaves out, in order. | `ConfigModel.ignoredSections`. |
 | `Then serializing it gives back the same text` | Saving would write exactly what the file holds. | `ConfigModel.editedText`. |
 | `Then the command-line arguments are:` and a one-column table without a header | What the app passes to SwiftFormat for the file, an argument to a row. | `ConfigModel.commandLineArguments`. |
 | `Then the edited file is:` and a doc string | What saving would write, to the last line break. | `ConfigModel.editedText`. |

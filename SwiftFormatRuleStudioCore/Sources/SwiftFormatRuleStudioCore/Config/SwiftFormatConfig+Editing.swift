@@ -3,6 +3,7 @@
 //  SwiftFormatRuleStudio
 //
 
+/// Edits change only the lines for the whole project, and none in a section with a `--filter`.
 extension SwiftFormatConfig {
     // MARK: - Options
 
@@ -19,11 +20,11 @@ extension SwiftFormatConfig {
     /// `key` is the option's current name. The line gets that, if the file has an earlier one.
     public mutating func setOption(key: String, value: String, baseline: Self? = nil) {
         let original = baseline ?? self
-        var oldLines = original.lines.filter { $0.isOption(key) }
+        var oldLines = original.projectLines.filter { $0.isOption(key) }
         if !RepeatedListOption.names.contains(key) { oldLines = Array(oldLines.prefix(1)) }
 
         if oldLines.count > 1, value == original.options[key],
-           lines.filter({ !$0.isOption(key) }) == original.lines.filter({ !$0.isOption(key) }) {
+           linesWithoutOption(key) == original.linesWithoutOption(key) {
             lines = original.lines
             return
         }
@@ -36,8 +37,8 @@ extension SwiftFormatConfig {
 
         var didSet = false
         var result: [Line] = []
-        for line in lines {
-            if line.isOption(key) {
+        for (line, isProjectLine) in zip(lines, areProjectLines) {
+            if isProjectLine, line.isOption(key) {
                 if !didSet {
                     result.append(newLine)
                     didSet = true
@@ -48,14 +49,18 @@ extension SwiftFormatConfig {
             }
         }
         if !didSet {
-            result = appendingDirective(newLine, to: result)
+            result = appendingDirective(newLine)
         }
         replaceLines(with: result)
     }
 
     /// Removes all lines setting the given option.
     public mutating func removeOption(key: String) {
-        replaceLines(with: lines.filter { !$0.isOption(key) })
+        replaceLines(with: linesWithoutOption(key))
+    }
+
+    private func linesWithoutOption(_ key: String) -> [Line] {
+        zip(lines, areProjectLines).filter { !($1 && $0.isOption(key)) }.map(\.0)
     }
 
     // MARK: - Rules
@@ -90,15 +95,15 @@ extension SwiftFormatConfig {
                 lines[index] = .makeRuleDirective(kind: kind, rules: rules, replacing: raw)
             }
         } else {
-            replaceLines(with: appendingDirective(.makeRuleDirective(kind: kind, rules: [name]), to: lines))
+            replaceLines(with: appendingDirective(.makeRuleDirective(kind: kind, rules: [name])))
         }
     }
 
     private mutating func removeRule(_ name: String, from kind: RuleDirectiveKind) {
         var result: [Line] = []
-        for line in lines {
+        for (line, isProjectLine) in zip(lines, areProjectLines) {
             // A line without the rule stays as it was written.
-            if case .ruleDirective(let lineKind, var rules, let raw) = line, lineKind == kind,
+            if isProjectLine, case .ruleDirective(let lineKind, var rules, let raw) = line, lineKind == kind,
                rules.contains(where: { Self.isSameRule($0, name) }) {
                 rules.removeAll { Self.isSameRule($0, name) }
                 let hasComment = ConfigLineSyntax.ending(of: raw).contains("#")
@@ -114,8 +119,9 @@ extension SwiftFormatConfig {
     }
 
     private func firstIndex(ofKind kind: RuleDirectiveKind) -> Int? {
-        lines.firstIndex { line in
-            if case .ruleDirective(kind, _, _) = line { return true }
+        let areProjectLines = areProjectLines
+        return lines.indices.first { index in
+            if areProjectLines[index], case .ruleDirective(kind, _, _) = lines[index] { return true }
             return false
         }
     }
@@ -134,17 +140,5 @@ extension SwiftFormatConfig {
                   !newLines[index + 1].isBlank {
             lines.insert(.blank(""), at: index + 1)
         }
-    }
-
-    /// Appends a directive after the last non-blank line, so it doesn't land
-    /// below trailing blank lines (which keeps a tidy file).
-    private func appendingDirective(_ directive: Line, to lines: [Line]) -> [Line] {
-        var result = lines
-        if let lastContent = result.lastIndex(where: { !$0.isBlank }) {
-            result.insert(directive, at: lastContent + 1)
-        } else {
-            result.append(directive)
-        }
-        return result
     }
 }

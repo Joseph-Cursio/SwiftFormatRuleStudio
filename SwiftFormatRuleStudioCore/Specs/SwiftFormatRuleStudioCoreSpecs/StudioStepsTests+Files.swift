@@ -114,6 +114,21 @@ extension StudioStepsTests {
             saying: "[\"indent\"]"
         ),
         FailingCase(
+            "a section that isn't ignored",
+            #"""
+            Given the .swiftformat file:
+              """
+              [Tests]
+              --indent 4
+              """
+            When it is parsed
+            Then the ignored sections are "[Tests]"
+
+            """#,
+            failsAt: "the ignored sections are",
+            saying: "[]"
+        ),
+        FailingCase(
             "an edited file that isn't the same text",
             #"""
             Given the .swiftformat file:
