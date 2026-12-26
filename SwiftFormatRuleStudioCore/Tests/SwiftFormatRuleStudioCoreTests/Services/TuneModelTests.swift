@@ -113,7 +113,8 @@ struct TuneModelTests {
         summary: "Use Allman indentation style",
         kind: .boolean,
         allowedValues: ["true", "false"],
-        defaultValue: "false"
+        defaultValue: "false",
+        ruleNames: ["braces"]
     )
 
     /// An Allman-styled project: `braces` is churn at the default `false`, free at
@@ -156,7 +157,7 @@ struct TuneModelTests {
         let cli = MockSwiftFormatCLI(lintOutput: "[]")
         let model = TuneModel(cli: cli)
         let intOption = FormatOption(
-            name: "--allman", summary: "", kind: .integer, allowedValues: [], defaultValue: "0"
+            name: "--allman", summary: "", kind: .integer, allowedValues: [], defaultValue: "0", ruleNames: ["braces"]
         )
         let sweeps = await model.sweepOptions(
             forRule: "braces",
@@ -166,6 +167,20 @@ struct TuneModelTests {
         )
         #expect(sweeps.isEmpty)
         #expect(await cli.lintCallCount == 0) // nothing measured
+    }
+
+    @Test("Skips options that tune other rules")
+    func sweepSkipsOtherRulesOptions() async {
+        let cli = MockSwiftFormatCLI(lintOutput: "[]")
+        let model = TuneModel(cli: cli)
+        let sweeps = await model.sweepOptions(
+            forRule: "indent",
+            path: URL(fileURLWithPath: "/ws"),
+            allOptions: [Self.allmanOption],
+            currentValues: [:]
+        )
+        #expect(sweeps.isEmpty)
+        #expect(await cli.lintCallCount == 0)
     }
 
     @Test("No improvement when the current value is already the lowest-churn one")

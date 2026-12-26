@@ -37,7 +37,8 @@ struct FormatOptionTests {
             summary: "Explicit self: insert, remove or init-only",
             kind: .enumeration,
             allowedValues: ["insert", "remove", "init-only"],
-            defaultValue: "remove"
+            defaultValue: "remove",
+            ruleNames: ["redundantSelf"]
         )
         let data = try JSONEncoder().encode(option)
         let decoded = try JSONDecoder().decode(FormatOption.self, from: data)

@@ -132,7 +132,7 @@ Same engine, different verb.
   when rules interact, but costs a baseline diff per candidate. Use **standalone**
   for the headline scan; reserve marginal for the drill-down.
 - **Option ↔ rule coupling.** An option is a no-op unless its rule is enabled
-  (`OptionRuleUsage` already maps this), so only scan option values whose
+  (`FormatOption.ruleNames` says which), so only scan option values whose
   consuming rule is enabled.
 
 ## Suggested first slice — ✅ built as proposed

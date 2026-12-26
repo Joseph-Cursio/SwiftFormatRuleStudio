@@ -34,7 +34,7 @@ public final class CatalogLoader: CatalogLoading {
     /// Bump when the parser's output shape changes (e.g. how option values are
     /// extracted, or which rules are enabled by default) so stale on-disk caches from an older build are ignored even
     /// when the SwiftFormat version is unchanged.
-    private static let catalogSchemaVersion = 5
+    private static let catalogSchemaVersion = 6
     private let catalogFileName = "rule_catalog_v\(catalogSchemaVersion).json"
 
     /// In-memory copy to avoid re-reading the disk cache within a session.
@@ -56,12 +56,11 @@ public final class CatalogLoader: CatalogLoading {
         }
 
         let entries = RuleListParser.parse(try await cli.rulesOutput())
-        // One bulk `--ruleinfo` call gives every rule's one-line description, so
-        // the catalog carries them without 145 per-rule calls.
-        let descriptions = RuleInfoParser.descriptions(
-            from: try await cli.allRuleInfoOutput(),
-            knownRuleNames: Set(entries.map(\.name))
-        )
+        // One bulk `--ruleinfo` call gives every rule's one-line description and its
+        // options, so the catalog carries them without 145 per-rule calls.
+        let ruleInfo = try await cli.allRuleInfoOutput()
+        let ruleNames = Set(entries.map(\.name))
+        let descriptions = RuleInfoParser.descriptions(from: ruleInfo, knownRuleNames: ruleNames)
         let rules = entries.map { entry in
             FormatRule(
                 name: entry.name,
@@ -71,7 +70,10 @@ public final class CatalogLoader: CatalogLoading {
                 isDeprecated: entry.isDeprecated
             )
         }
-        let options = OptionsParser.parse(try await cli.optionsOutput())
+        let options = OptionsParser.parse(
+            try await cli.optionsOutput(),
+            ruleNames: RuleInfoParser.ruleNamesByOption(from: ruleInfo, knownRuleNames: ruleNames)
+        )
         let catalog = RuleCatalog(swiftFormatVersion: version, rules: rules, options: options)
 
         store(catalog)

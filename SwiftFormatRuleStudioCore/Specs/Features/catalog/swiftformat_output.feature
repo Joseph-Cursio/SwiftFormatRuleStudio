@@ -125,6 +125,23 @@ Feature: What SwiftFormat says about its rules and options
       And its options are ""
       And it has no example
 
+    # SwiftFormat 0.64.8 prints that line. --rules says the same, which is where the app reads it.
+    Scenario: Whether the rule is on by default isn't part of the description
+      Given swiftformat --ruleinfo andOperator prints:
+        """
+
+        andOperator
+
+        Prefer comma over && in if, guard or while conditions.
+        (enabled by default)
+
+        Examples:
+
+        - if true && true {
+        + if true, true {
+        """
+      Then the rule is andOperator, described as "Prefer comma over && in if, guard or while conditions."
+
     # The parser's comment calls the example a before/after one in diff form. No user sees this either, as the app shows
     # examples of its own for these rules:
     # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/60
@@ -168,6 +185,7 @@ Feature: What SwiftFormat says about its rules and options
         acronyms
 
         Capitalize acronyms when the first character is capitalized.
+        (disabled by default)
 
         Options:
 

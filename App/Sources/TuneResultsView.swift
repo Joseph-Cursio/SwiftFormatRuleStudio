@@ -299,9 +299,6 @@ struct TuneResultsView: View {
     /// Whether `ruleID` has at least one boolean/enum option worth sweeping (one
     /// with a finite set of values). Integer/list/string options aren't sweepable.
     private func hasSweepableOptions(_ ruleID: String) -> Bool {
-        OptionRuleUsage.optionKeys(forRule: ruleID).contains { key in
-            guard let option = catalog.options.first(where: { $0.key == key }) else { return false }
-            return option.kind == .boolean || option.kind == .enumeration
-        }
+        catalog.options.tuning(rule: ruleID).contains { $0.kind == .boolean || $0.kind == .enumeration }
     }
 }

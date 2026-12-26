@@ -11,15 +11,13 @@ import SwiftFormatRuleStudioCore
 /// tab's rule rows so both describe a rule's knobs identically.
 @MainActor
 func ruleOptionLines(forRule ruleID: String, catalog: RuleStudioModel, config: ConfigModel) -> [String] {
-    OptionRuleUsage.optionKeys(forRule: ruleID).map { key in
-        let option = catalog.options.first { $0.key == key }
-        let flag = option?.name ?? "--\(key)"
-        if let value = config.config.options[key] {
-            return "\(flag) = \(value)"
+    catalog.options.tuning(rule: ruleID).map { option in
+        if let value = config.config.options[option.key] {
+            return "\(option.name) = \(value)"
         }
-        if let defaultValue = option?.defaultValue {
-            return "\(flag) = \(defaultValue)"
+        if let defaultValue = option.defaultValue {
+            return "\(option.name) = \(defaultValue)"
         }
-        return flag
+        return option.name
     }
 }

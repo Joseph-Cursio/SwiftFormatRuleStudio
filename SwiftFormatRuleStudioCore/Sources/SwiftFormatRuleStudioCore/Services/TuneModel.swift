@@ -223,11 +223,9 @@ public final class TuneModel {
         allOptions: [FormatOption],
         currentValues: [String: String]
     ) async -> [OptionSweep] {
-        let optionsByKey = Dictionary(allOptions.map { ($0.key, $0) }) { first, _ in first }
         var sweeps: [OptionSweep] = []
-        for key in OptionRuleUsage.optionKeys(forRule: ruleID) {
-            guard let option = optionsByKey[key],
-                  option.kind == .boolean || option.kind == .enumeration,
+        for option in allOptions.tuning(rule: ruleID) {
+            guard option.kind == .boolean || option.kind == .enumeration,
                   !option.allowedValues.isEmpty else { continue }
 
             var impacts: [OptionValueImpact] = []
@@ -242,10 +240,10 @@ public final class TuneModel {
             }
             sweeps.append(OptionSweep(
                 ruleID: ruleID,
-                optionKey: key,
+                optionKey: option.key,
                 optionFlag: option.name,
                 defaultValue: option.defaultValue,
-                currentValue: currentValues[key],
+                currentValue: currentValues[option.key],
                 values: impacts
             ))
         }
@@ -301,11 +299,7 @@ public final class TuneModel {
     /// How many boolean/enum options a rule has — used to order the opportunity
     /// pass so cheap rules report first.
     private func sweepableOptionCount(_ ruleID: String, in allOptions: [FormatOption]) -> Int {
-        let byKey = Dictionary(allOptions.map { ($0.key, $0) }) { first, _ in first }
-        return OptionRuleUsage.optionKeys(forRule: ruleID).count { key in
-            guard let option = byKey[key] else { return false }
-            return option.kind == .boolean || option.kind == .enumeration
-        }
+        allOptions.tuning(rule: ruleID).count { $0.kind == .boolean || $0.kind == .enumeration }
     }
 
     /// The before/after diff for one candidate rule applied to one file, for the
