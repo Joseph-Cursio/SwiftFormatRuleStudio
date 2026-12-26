@@ -256,11 +256,19 @@ result in a terminal or a CI script.
 | Load a rule's description + example | `swiftformat --ruleinfo <rule>` |
 | Load option catalog | `swiftformat --options` |
 | Live Preview | `swiftformat stdin <config args>` (source piped to stdin) |
-| Audit | `swiftformat <path> --lint <config args>` |
+| Audit | `swiftformat <path> --lint <config args>`, run in the folder `<path>` |
 | (CLI equivalent) count files that would change | `swiftformat <path> --dryrun` |
 
 `<config args>` are the arguments derived from the active configuration, so the
-preview and audit reflect exactly what you've set in the Config tab.
+preview and audit reflect exactly what you've set in the Config tab. SwiftFormat takes a relative
+`--exclude` or `--unexclude` from the folder it runs in, so run the audit's command in the project's
+folder to get the same files. The preview leaves both options out, so it also shows what the
+settings do to a file that the project excludes.
+
+If the path of the project's folder has a `*`, `?`, `[` or `{`, as in `[2025-12] App`, SwiftFormat itself
+may crash or exclude nothing. The app handles names and `*`, `**` or `?` in an exclude there. If one has
+other characters, such as `{a,b}` or an accented letter, relative excludes may have no effect in such a
+folder. A folder whose path has a part like `{a}` can't be audited.
 
 ### Exit-code handling
 

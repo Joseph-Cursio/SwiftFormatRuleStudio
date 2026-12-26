@@ -49,17 +49,7 @@ nonisolated enum LintTranscript {
     /// `arguments` for a lint of `path`, less the options that would keep its findings from
     /// being printed. A `.swiftformat` file can hold those too, not only a caller's own.
     static func arguments(path: String, _ arguments: [String]) -> [String] {
-        var result = [path]
-        var isDropping = false
-        for argument in arguments {
-            if argument.hasPrefix("--") {
-                isDropping = droppedOptions.contains(argument.lowercased())
-            }
-            if !isDropping {
-                result.append(argument)
-            }
-        }
-        return result
+        [path] + arguments.removingOptions(droppedOptions)
     }
 
     /// The run whose stderr is `transcript`: its findings as JSON, and the other lines as the
