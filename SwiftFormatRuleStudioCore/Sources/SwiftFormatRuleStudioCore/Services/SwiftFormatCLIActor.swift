@@ -49,6 +49,9 @@ nonisolated public protocol SwiftFormatCLIProtocol: Sendable {
     /// Runs `swiftformat <path> <arguments>` (for `--lint`), returning the findings as
     /// JSON, and the run summary. It needs no `--reporter`, and ignores one: SwiftFormat's
     /// reporters lose findings, or crash, on a folder.
+    ///
+    /// `path` is the full path of a folder. A relative `--exclude` means what it does in that
+    /// folder's `.swiftformat`: see `LintFolder`.
     func lint(path: String, arguments: [String]) async throws -> LintRun
 }
 
@@ -101,7 +104,10 @@ public enum SwiftFormatError: LocalizedError, Sendable, Equatable {
 public actor SwiftFormatCLIActor: SwiftFormatCLIProtocol {
     private let tool: CLIToolActor
 
+    /// - Parameter searchPaths: where to look for the binary, or `nil` for where Homebrew and
+    ///   the system install it.
     public init(
+        searchPaths: [String]? = nil,
         commandRunner: SwiftFormatCommandRunner? = nil,
         fileExists: SwiftFormatFileExists? = nil,
         timeoutSeconds: UInt64 = 30
@@ -117,6 +123,7 @@ public actor SwiftFormatCLIActor: SwiftFormatCLIProtocol {
         }
         self.tool = CLIToolActor(
             toolName: "swiftformat",
+            searchPaths: searchPaths,
             installMessage: SwiftFormatError.notFound.errorDescription,
             timeoutSeconds: timeoutSeconds,
             successExitCodes: [0, 1],
@@ -159,8 +166,12 @@ public actor SwiftFormatCLIActor: SwiftFormatCLIProtocol {
 
     public func lint(path: String, arguments: [String]) async throws -> LintRun {
         do {
+            let folder = LintFolder(path: path, arguments: arguments)
             let result = try await mapping {
-                try await tool.run(arguments: LintTranscript.arguments(path: path, arguments))
+                try await tool.run(
+                    arguments: LintTranscript.arguments(path: path, folder.arguments),
+                    workingDirectory: folder.workingDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) }
+                )
             }
             return try LintTranscript.lintRun(from: result.stderrString)
         } catch let error as SwiftFormatError {

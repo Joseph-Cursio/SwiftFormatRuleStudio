@@ -107,7 +107,7 @@ public final class LivePreviewModel {
         if let swiftVersion, !swiftVersion.isEmpty, !extraArguments.contains("--swift-version") {
             arguments += ["--swift-version", swiftVersion]
         }
-        arguments += extraArguments
+        arguments += extraArguments.forOneFile
         return arguments
     }
 

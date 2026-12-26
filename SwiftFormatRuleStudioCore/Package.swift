@@ -23,7 +23,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/Joseph-Cursio/LintStudioUI.git", from: "1.3.1"),
+        .package(url: "https://github.com/Joseph-Cursio/LintStudioUI.git", from: "1.4.0"),
         // Pinned exactly: the linked version *is* the version the app reports and
         // formats with, and SwiftFormat's rule behavior changes between releases —
         // so an upgrade is a deliberate act (re-run Scripts/audit_option_effects.py

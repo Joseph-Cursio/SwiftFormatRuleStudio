@@ -80,7 +80,7 @@ final class RuleDiffLoader {
         if let swiftVersion, !swiftVersion.isEmpty {
             arguments += ["--swift-version", swiftVersion]
         }
-        arguments += Self.optionArguments(from: extraArguments)
+        arguments += Self.optionArguments(from: extraArguments).forOneFile
         arguments += ["--rules", ruleID]
 
         guard let output = try? await cli.format(source: source, arguments: arguments) else { return [] }

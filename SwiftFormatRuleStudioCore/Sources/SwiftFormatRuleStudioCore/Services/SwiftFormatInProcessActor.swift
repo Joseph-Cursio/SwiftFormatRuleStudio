@@ -44,9 +44,9 @@ public actor SwiftFormatInProcessActor: SwiftFormatCLIProtocol {
     /// would still let two instances interleave their output hooks.
     nonisolated private static let cliLock = NSLock()
 
-    /// The directory `CLI.run` resolves relative paths and implicit `.swiftformat`
-    /// discovery against — the process working directory, matching what the
-    /// subprocess backend inherited.
+    /// The directory `CLI.run` resolves relative paths against, except in a lint, which runs
+    /// in the folder it checks — the process working directory, matching what the subprocess
+    /// backend inherited.
     private let workingDirectory: String
 
     /// SwiftFormat exits `1` when `--lint` finds issues, so that is a success here
@@ -91,7 +91,9 @@ public actor SwiftFormatInProcessActor: SwiftFormatCLIProtocol {
 
     public func lint(path: String, arguments: [String]) throws -> LintRun {
         do {
-            return try LintTranscript.lintRun(from: run(LintTranscript.arguments(path: path, arguments)).stderr)
+            let folder = LintFolder(path: path, arguments: arguments)
+            let output = try run(LintTranscript.arguments(path: path, folder.arguments), in: folder.workingDirectory)
+            return try LintTranscript.lintRun(from: output.stderr)
         } catch let error as SwiftFormatError {
             throw LintTranscript.withoutFindings(error)
         }
@@ -100,15 +102,17 @@ public actor SwiftFormatInProcessActor: SwiftFormatCLIProtocol {
     // MARK: - Execution
 
     /// Runs `swiftformat <arguments>` in-process, returning the text the
-    /// subprocess would have written to stdout and stderr.
+    /// subprocess would have written to stdout and stderr. It runs in `workingDirectory`
+    /// unless `directory` names another.
     private func run(
         _ arguments: [String],
-        stdin: String? = nil
+        stdin: String? = nil,
+        in directory: String? = nil
     ) throws -> (stdout: String, stderr: String) {
         let result = Self.runLocked(
             arguments: ["swiftformat"] + arguments,
             stdin: stdin,
-            in: workingDirectory
+            in: directory ?? workingDirectory
         )
         guard Self.successExitCodes.contains(result.code) else {
             // stderr carries SwiftFormat's `error:` lines; fall back to stdout so a
