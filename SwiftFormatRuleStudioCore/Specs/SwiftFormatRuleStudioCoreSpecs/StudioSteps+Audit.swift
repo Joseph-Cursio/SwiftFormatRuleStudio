@@ -26,7 +26,9 @@ extension StudioSteps {
     private static func defineAuditChecks(in registry: inout StepRegistry<StudioWorld>) throws {
         try registry.define("SwiftFormat was run with:") { world, context in
             guard let arguments = await world.lintArguments else {
-                throw StepFailure("There is no audit yet: \"When the project is audited\" comes before this.")
+                throw StepFailure(
+                    "No stand-in was run: an audit of a project without a real folder comes before this."
+                )
             }
             try expectEqual(rows: arguments.map { [$0] }, context.dataTable().rows, what: "The arguments")
         }
@@ -79,8 +81,13 @@ extension StudioWorld {
         guard let impact = try report().ruleImpacts.first(where: { $0.ruleID == rule }) else {
             throw StepFailure("The report has no findings for the rule \(rule).")
         }
+        let project = try? projectOnDisk()
         return impact.files.map { file in
-            [file.filePath, String(file.findingCount), file.lines.map(String.init).joined(separator: ", ")]
+            [
+                project?.relative(file.filePath) ?? file.filePath,
+                String(file.findingCount),
+                file.lines.map(String.init).joined(separator: ", "),
+            ]
         }
     }
 }

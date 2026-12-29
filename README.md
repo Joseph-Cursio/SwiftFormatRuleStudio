@@ -44,8 +44,10 @@ SwiftFormatRuleStudio/
 ```
 
 [`SwiftFormatRuleStudioCore/Specs/`](SwiftFormatRuleStudioCore/Specs/README.md) is
-the living documentation of Core: how a `.swiftformat` file is read and edited, and
-how SwiftFormat's output becomes the catalog and the audit.
+the living documentation of Core: how a `.swiftformat` file is read, edited and saved,
+and what the Rules, Preview, Impact and Tune tabs make of it. Its
+[OUTCOMES.md](SwiftFormatRuleStudioCore/Specs/OUTCOMES.md) says what people can do with
+the app, what is missing, and what to work on next.
 
 The Xcode project is a **committed, native `.xcodeproj`** using Xcode 16
 synchronized folder groups — drop a file into `App/Sources` and it's picked up

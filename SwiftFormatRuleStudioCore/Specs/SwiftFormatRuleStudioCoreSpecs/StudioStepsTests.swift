@@ -27,7 +27,10 @@ struct StudioStepsTests {
         }
     }
 
-    static let failing = failingForFiles + failingForEdits + failingForCatalog + failingForAudits
+    static let failing: [FailingCase] = Array([
+        failingForFiles, failingForEdits, failingForCatalog, failingForAudits, failingForProjects,
+        failingForSaving, failingForPreview, failingForFinding, failingForTune, failingForExport,
+    ].joined())
 
     /// Every phrase the step definitions match.
     private static func phrases() throws -> [String] {
