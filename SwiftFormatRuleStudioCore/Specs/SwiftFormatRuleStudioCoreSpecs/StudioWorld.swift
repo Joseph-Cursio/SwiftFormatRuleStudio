@@ -22,8 +22,8 @@ private final class FileOnDisk: SourceFileReading {
 }
 
 /// What one scenario has set up and found. Each scenario gets its own, and nothing in it is shared. It is on the main
-/// actor because most of Core is, so a step calls it with `await`. STEPS.md says which scenarios run SwiftFormat, and which
-/// have a project in a real folder.
+/// actor because most of Core is, so a step calls it with `await`. STEPS.md says which scenarios run SwiftFormat, and
+/// which have a project in a real folder.
 @MainActor
 final class StudioWorld {
     // MARK: - The .swiftformat file
