@@ -22,7 +22,8 @@ private final class FileOnDisk: SourceFileReading {
 }
 
 /// What one scenario has set up and found. Each scenario gets its own, and nothing in it is shared. It is on the main
-/// actor because most of Core is, so a step calls it with `await`. Nothing here reads the disk or runs SwiftFormat.
+/// actor because most of Core is, so a step calls it with `await`. STEPS.md says which scenarios run SwiftFormat, and which
+/// have a project in a real folder.
 @MainActor
 final class StudioWorld {
     // MARK: - The .swiftformat file
@@ -34,6 +35,11 @@ final class StudioWorld {
     private var file: FileOnDisk?
     /// The file, open in the app.
     private var openModel: ConfigModel?
+
+    // MARK: - The project's folder
+
+    private var project: ProjectOnDisk?
+    private var filesSwiftFormatChanged: [String]?
 
     // MARK: - What SwiftFormat printed
 
@@ -50,6 +56,14 @@ final class StudioWorld {
     private var auditedModel: ImpactModel?
     /// What the audit ran SwiftFormat with, after the project's path.
     private(set) var lintArguments: [String]?
+
+    // MARK: - The areas with a state of their own
+
+    let saving = SavingState()
+    let preview = PreviewState()
+    let finding = FindingState()
+    let tune = TuneState()
+    let export = ExportState()
 
     nonisolated init() {
         // Every property has a starting value.
@@ -78,6 +92,12 @@ final class StudioWorld {
     @discardableResult
     func open() throws -> ConfigModel {
         if let openModel { return openModel }
+        if let project {
+            let model = ConfigModel()
+            model.load(from: try project.url(of: ".swiftformat"))
+            openModel = model
+            return model
+        }
         guard let file else {
             throw StepFailure("No .swiftformat file yet: a Given step comes before this.")
         }
@@ -93,6 +113,35 @@ final class StudioWorld {
             throw StepFailure("The .swiftformat file isn't open yet: a When step comes before this.")
         }
         return openModel
+    }
+
+    // MARK: - Using the project's folder
+
+    /// Puts a file in the project's folder, which is made for the first one.
+    func writeProjectFile(_ text: String, to path: String) throws {
+        try expect(file == nil, "The scenario has a .swiftformat file that isn't on the disk.")
+        let onDisk = try project ?? ProjectOnDisk()
+        project = onDisk
+        try onDisk.write(text, to: path)
+    }
+
+    func projectOnDisk() throws -> ProjectOnDisk {
+        guard let project else {
+            throw StepFailure("There is no project yet: \"Given a project with the file\" comes before this.")
+        }
+        return project
+    }
+
+    func runSwiftFormat() async throws {
+        filesSwiftFormatChanged = try await projectOnDisk().runSwiftFormat()
+    }
+
+    /// The files the last `swiftformat .` changed, or a failure if it hasn't run.
+    func reformattedFiles() throws -> [String] {
+        guard let filesSwiftFormatChanged else {
+            throw StepFailure("SwiftFormat hasn't run yet: a When step comes before this.")
+        }
+        return filesSwiftFormatChanged
     }
 
     // MARK: - Reading what SwiftFormat printed
@@ -135,8 +184,20 @@ final class StudioWorld {
         lintFailure = message
     }
 
-    /// Runs the audit as the app does, on what the Given steps say SwiftFormat printed, with the open file's options.
+    /// Runs the audit as the app does, with the open file's options: on the project's folder if there is one, or else
+    /// on what the Given steps say SwiftFormat printed.
     func audit() async throws {
+        if let project {
+            try expect(
+                lintReport == nil && lintFailure == nil && lintSummary.isEmpty,
+                "SwiftFormat itself runs on a project in a real folder, so no step can say what it prints."
+            )
+            let model = ImpactModel(cli: BuiltInSwiftFormat())
+            model.extraArguments = try open().commandLineArguments
+            await model.runScan(path: project.folder)
+            auditedModel = model
+            return
+        }
         try expect(
             lintReport != nil || lintFailure != nil,
             "Nothing to audit yet: a Given step says what SwiftFormat reports."

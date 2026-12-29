@@ -11,6 +11,12 @@ enum StudioSteps {
         try defineEditingSteps(in: &registry)
         try defineCatalogSteps(in: &registry)
         try defineAuditSteps(in: &registry)
+        try defineProjectSteps(in: &registry)
+        try defineSavingSteps(in: &registry)
+        try definePreviewSteps(in: &registry)
+        try defineFindingSteps(in: &registry)
+        try defineTuneSteps(in: &registry)
+        try defineExportSteps(in: &registry)
         return registry
     }
 
