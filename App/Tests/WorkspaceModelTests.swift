@@ -5,6 +5,7 @@
 
 import Foundation
 @testable import SwiftFormatRuleStudio
+import SwiftFormatRuleStudioCoreTestSupport
 import Testing
 
 /// Covers the navigation/state wiring behind the Rules-tab example toggle:
@@ -25,11 +26,7 @@ struct WorkspaceModelTests {
     }
 
     static func scratchDefaults() -> UserDefaults {
-        guard let defaults = UserDefaults(suiteName: "SFRSTests-\(UUID().uuidString)") else {
-            Issue.record("Could not open a scratch defaults suite")
-            return .standard
-        }
-        return defaults
+        TemporaryDefaults()
     }
 
     @Test("The example toggle and its target file default off")

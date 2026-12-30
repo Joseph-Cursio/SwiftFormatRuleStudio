@@ -5,24 +5,22 @@
 
 import Foundation
 @testable import SwiftFormatRuleStudioCore
+import SwiftFormatRuleStudioCoreTestSupport
 import Testing
 
 @Suite("SwiftFormatBackend selection")
 struct SwiftFormatBackendTests {
     @Test("Defaults to the in-process backend")
-    func defaultsToInProcess() throws {
-        let defaults = try #require(UserDefaults(suiteName: "SwiftFormatBackendTests-default"))
-        defer { defaults.removePersistentDomain(forName: "SwiftFormatBackendTests-default") }
+    func defaultsToInProcess() {
+        let defaults = TemporaryDefaults()
 
         #expect(SwiftFormatBackend.preferred(defaults: defaults) == .inProcess)
         #expect(SwiftFormatBackend.makePreferred(defaults: defaults) is SwiftFormatInProcessActor)
     }
 
     @Test("Honors a stored override, ignoring an unrecognized one")
-    func honorsOverride() throws {
-        let name = "SwiftFormatBackendTests-override"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+    func honorsOverride() {
+        let defaults = TemporaryDefaults()
 
         defaults.set(SwiftFormatBackend.commandLine.rawValue, forKey: SwiftFormatBackend.defaultsKey)
         #expect(SwiftFormatBackend.preferred(defaults: defaults) == .commandLine)
@@ -36,10 +34,8 @@ struct SwiftFormatBackendTests {
     private static let sandboxed = ["APP_SANDBOX_CONTAINER_ID": "com.josephcursio.SwiftFormatRuleStudio"]
 
     @Test("Sandboxed, the command-line override is ignored rather than honored into failure")
-    func sandboxIgnoresCommandLineOverride() throws {
-        let name = "SwiftFormatBackendTests-sandboxed"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+    func sandboxIgnoresCommandLineOverride() {
+        let defaults = TemporaryDefaults()
         defaults.set(SwiftFormatBackend.commandLine.rawValue, forKey: SwiftFormatBackend.defaultsKey)
 
         // Unsandboxed the override stands; sandboxed it cannot work, and honoring it
