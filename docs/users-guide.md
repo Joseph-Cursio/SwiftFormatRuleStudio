@@ -164,9 +164,12 @@ toolbar provides:
   what each contains.
 - **Revert** — discard unsaved edits and reload the file from disk.
 - **Save** (⌘S) — write the file. The save is atomic and the previous version is
-  backed up first.
+  backed up first. If the file is a symbolic link, see
+  [Saving](reference-manual.md#saving) in the Reference Manual.
 
-If a save fails, the reason appears in red at the top of the diff panel.
+If a save fails, the reason appears in red at the top of the diff panel. The Tune tab
+saves when you enable a rule there, and shows the reason above its results. The rule
+is then an unsaved change in the Config tab.
 
 ---
 

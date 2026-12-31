@@ -215,6 +215,10 @@ doesn't try the `fileHeader` rule.
 
 - **Atomic** — the file is written in full or not at all.
 - **Backed up** — the previous version is preserved before overwrite.
+- **Linked files** — if `.swiftformat` is a symbolic link, the save changes the file it leads to, and
+  so the settings of every project that shares it. macOS lets the app use only the folder you
+  opened. If the link leads out of it, the app shows an empty file, and a save fails and changes
+  nothing.
 - **Shortcut** — ⌘S saves; **Revert** reloads from disk and discards edits.
 
 > **Set `--swift-version`.** Without it, SwiftFormat conservatively disables some

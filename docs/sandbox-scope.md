@@ -127,7 +127,7 @@ the fix — the evidence here is the byte-identical CLI, not the app itself.
 | `LiveCodePreviewView:210` | `FileManager.enumerator` over the project tree | OK under folder scope |
 | `LiveCodePreviewView:131`, `RuleDetailView:348` | reads a project file | OK under folder scope |
 | `FileSystemSourceReader` (`SourceFileReading.swift:25`) | path-string reads for `ImpactModel` / `TuneModel` drill-down | OK under folder scope |
-| `ConfigModel.save` → `SafeFileWriter` | temp file + timestamped `.backup` **in the project directory** | OK — folder scope covers created files |
+| `ConfigModel.save` → `SafeFileWriter` | temp file + timestamped `.backup` **in the project directory** | OK — folder scope covers created files. A `.swiftformat` that links out of the folder can't be saved: LintStudioUI 1.5.1 writes the file the link leads to, and the save fails with nothing changed |
 | `ImpactView:48` `.fileExporter` (CSV/HTML) | writes the export | OK — powerbox |
 | `CatalogLoader` → `FileCache(appIdentifier:)` | Application Support cache | OK, container-redirected; one cold catalog load after the switch |
 | SwiftFormat's own `swiftformat.cache` | `~/Library/Caches/com.charcoaldesign.swiftformat`, created when no `--cache` is passed | OK, container-redirected (verified creatable) |

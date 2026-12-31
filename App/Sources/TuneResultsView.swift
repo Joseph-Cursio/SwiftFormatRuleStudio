@@ -28,8 +28,17 @@ struct TuneResultsView: View {
         model.churn.filter { !config.isRuleEnabled($0.ruleID, isOnByDefault: isOnByDefault($0.ruleID)) }
     }
 
-    @ViewBuilder
     var body: some View {
+        VStack(spacing: 0) {
+            // A rule leaves the list even if the save fails, so this stays when the list is empty.
+            SaveFailureNotice(config: config)
+            results
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private var results: some View {
         if pendingFreeWins.isEmpty, pendingChurn.isEmpty {
             ContentUnavailableView(
                 "Nothing left to adopt",
@@ -257,7 +266,8 @@ struct TuneResultsView: View {
     }
 
     /// Enables one rule in the config and saves (a timestamped backup is written,
-    /// so it's reversible). The row drops off the list once `isRuleEnabled` is true.
+    /// so it's reversible). The row drops off the list once `isRuleEnabled` is true, even if
+    /// the save fails, which `SaveFailureNotice` then says.
     private func enable(_ ruleID: String) {
         persistScanSwiftVersion()
         config.setRuleEnabled(ruleID, enabled: true, isOnByDefault: isOnByDefault(ruleID))

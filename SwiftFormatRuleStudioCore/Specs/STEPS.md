@@ -114,7 +114,7 @@ A table lists everything, in order, except that of the categories, which lists t
 | `Then the audit fails, saying {string}` | The same, with the whole message. | The same. |
 | `Then the file {string} holds:` and a doc string | What a file in the project's folder holds now, to its last line break. | Reads the file. |
 | `Then the project's files are {string}` | Every file in the project's folder, hidden ones too, in order. | Lists the folder. |
-| `Then the project's files, with * for what differs each time, are {string}` | The same, with `*` for the time in the name of a backup, and for the identifier in that of the temporary file a failed save leaves. | The same, with those names changed. |
+| `Then the project's files, with * for what differs each time, are {string}` | The same, with `*` for the time in the name of a backup, and for the identifier in that of a temporary file, which no save should leave. | The same, with those names changed. |
 | `Then a backup of the file holds:` and a doc string | One of the backups beside the `.swiftformat` file holds this, to its last line break. The name of a backup is `.swiftformat.<seconds>.backup`. | Reads each file whose name starts and ends like that. |
 | `Then the file {string}, with Windows line endings, holds:` and a doc string | The same as `the file {string} holds:`, with a carriage return before every line break, the last one too. | Reads the file. |
 | `Then the file {string} has the lines:` and a doc string | All the lines of a file in the project's folder, whether or not a line break follows the last. | Reads the file. |

@@ -53,7 +53,8 @@ public final class ConfigModel {
     }
 
     /// Atomically writes the config (creating a timestamped `.backup`), and
-    /// resets the diff baseline. Returns `false` and sets `lastError` on failure.
+    /// resets the diff baseline. If the file is a symbolic link, the file it leads to is
+    /// written. Returns `false` and sets `lastError` on failure.
     @discardableResult
     public func save() -> Bool {
         guard let configPath else {
@@ -68,9 +69,24 @@ public final class ConfigModel {
             lastError = nil
             return true
         } catch {
-            lastError = error.localizedDescription
+            lastError = Self.message(for: error)
             return false
         }
+    }
+
+    /// The system's message for a failed save. `SafeFileWriter` writes to a temporary file first,
+    /// and an error about that one names it, which the user has never seen. The message then names
+    /// the file that it was to become.
+    private static func message(for error: any Error) -> String {
+        let systemError = error as NSError
+        guard let path = systemError.userInfo[NSFilePathErrorKey] as? String,
+              let suffix = path.firstMatch(of: /\.[0-9A-F-]{36}\.tmp$/) else {
+            return systemError.localizedDescription
+        }
+        var userInfo = systemError.userInfo
+        userInfo[NSFilePathErrorKey] = String(path[..<suffix.range.lowerBound])
+        userInfo[NSURLErrorKey] = nil
+        return NSError(domain: systemError.domain, code: systemError.code, userInfo: userInfo).localizedDescription
     }
 
     /// Discards edits, reverting to the last loaded/saved text.

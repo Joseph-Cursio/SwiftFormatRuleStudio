@@ -35,7 +35,7 @@ SwiftFormatRuleStudio/
 ├── App/Sources/                # SwiftUI front end (thin; binds to RuleStudioModel)
 ├── App/Tests/                  # ViewInspector tests for the app target
 └── SwiftFormatRuleStudioCore/  # SPM package — all tool logic (verifiable via swift test)
-    ├── Package.swift           # Depends on LintStudioUI 1.2.0; SQLite link; no Yams
+    ├── Package.swift           # Depends on LintStudioUI 1.5.2; SQLite link; no Yams
     ├── Specs/                  # What Core does, as Gherkin scenarios that run as tests
     └── Sources/SwiftFormatRuleStudioCore/
         ├── Models/             # FormatRule (LintStudioCore.LintRule), FormatOption, RuleFilter, …

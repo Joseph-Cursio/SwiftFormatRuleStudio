@@ -90,14 +90,14 @@ The most serious first, as judged from this page on 29 December 2026. The order 
 - **Features:** [saving](Features/config/saving.feature).
 - **Mismatches:**
   - The docs say that Revert reads the file from the disk again. It [goes back to what was last opened or saved](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/46).
-  - The docs promise a backup before each save, and that a save is all or nothing. Two saves within a second [lose the original](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/96), and a crash at the wrong moment could leave no file. The second was read in the code.
+  - The docs promise a backup before each save. Two saves within a second [lose the original](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/96).
 - **Not met:** opening another project [throws away unsaved changes](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/93) without asking. That it doesn't ask was read in the code.
 - **Open questions:**
   - Should the app warn before a save [replaces another program's changes](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/92), such as those of a `git pull`?
-  - Should a file that can't be read [open as an empty one](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/47)? Saving then replaces it.
+  - Should a file that can't be read [open as an empty one](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/47)? Saving then replaces it. If it is a link to a file outside the project's folder, macOS lets the app neither read nor write that file, so it opens as empty and the save fails. The Config and Tune tabs then give the system's reason, but not that the file is a link. This was read in the code, and the save tried under a sandbox, but not in the app.
   - Should the app [delete old backups](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/94)? Today every save adds one to the project's folder. The docs don't say where they are, and the app can't bring one back.
   - Should Enable in the Tune tab [also save what isn't saved yet](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/107) in Config? Today it does.
-- **Met when:** after any save, everything the user didn't change is still there, and what they had before can be brought back. When tried on Alamofire's file and on made-up ones, no setting was lost. One line moved: a rule that was turned on and off again ended up on another rule's `--disable` line. The old text was in a backup each time, but for two saves in the same second, and the backup of a linked file is [only another link](https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/96).
+- **Met when:** after any save, everything the user didn't change is still there, and what they had before can be brought back. When tried on Alamofire's file and on made-up ones, no setting was lost. One line moved: a rule that was turned on and off again ended up on another rule's `--disable` line. The old text was in a backup each time, but for two saves in the same second.
 
 ## 7. What the app shows me is what `swiftformat` will do
 
