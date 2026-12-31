@@ -99,6 +99,26 @@ struct ConfigModelTests {
         #expect(backups.isEmpty == false)
     }
 
+    @Test("A failed save's message names the file a link leads to, not a temporary one")
+    func failedSaveNamesTheFile() throws {
+        let directory = try makeTempDirectory()
+        let url = directory.appendingPathComponent(".swiftformat")
+        try FileManager.default.createSymbolicLink(
+            atPath: url.path,
+            withDestinationPath: "missing/shared.swiftformat"
+        )
+        let model = ConfigModel()
+        model.load(from: url)
+        model.setOption(key: "indent", value: "2")
+
+        #expect(model.save() == false)
+        // The system words the message, in the user's language, so only the names in it are looked at.
+        let message = try #require(model.lastError)
+        #expect(message.contains("shared.swiftformat"))
+        #expect(message.contains(".tmp") == false)
+        #expect(model.isDirty)
+    }
+
     @Test("revert discards edits")
     func reverts() throws {
         let directory = try makeTempDirectory()

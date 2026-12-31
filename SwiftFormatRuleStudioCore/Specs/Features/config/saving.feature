@@ -110,11 +110,9 @@ Feature: Saving the .swiftformat file
         --exclude Pods
         """
 
-    # Several projects can share one file like this. After the save, this one no longer follows the others.
-    # Should a save write to the file that the link leads to?
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/96
-    @undecided
-    Scenario: Saving replaces a linked .swiftformat with a plain file, and leaves the shared file as it was
+    # Several projects can share one file like this, and a save changes it for all of them. The scenario runs without the
+    # App Sandbox. The app has it, and may only write in the folder that was opened, so there this save would fail.
+    Scenario: Saving a linked .swiftformat changes the shared file, and the project still follows it
       Given a project with the file "../shared.swiftformat":
         """
         --indent 4
@@ -122,15 +120,23 @@ Feature: Saving the .swiftformat file
       And the file ".swiftformat" is a symbolic link to "../shared.swiftformat"
       When the option "indent" is set to "2"
       And the changes are saved
-      Then the file ".swiftformat" holds:
+      Then the file "../shared.swiftformat" holds:
         """
         --indent 2
         """
-      And the file "../shared.swiftformat" holds:
+      And a backup of the file holds:
         """
         --indent 4
         """
       And no error is shown
+      When the file "../shared.swiftformat" is changed to:
+        """
+        --indent 8
+        """
+      Then the file ".swiftformat" holds:
+        """
+        --indent 8
+        """
 
     # A line that is then added with `echo "--exclude Pods" >> .swiftformat` ends up on the last setting's line.
     # Should the app end a file that it starts with a line break?
@@ -269,11 +275,9 @@ Feature: Saving the .swiftformat file
       And no error is shown
       And there is nothing to save
 
-    # The app writes the text to a file with a long made-up name first, and that name is the one in the message. The user
-    # has never seen it. Should the message name .swiftformat instead?
-    # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/96
-    @undecided
-    Scenario: The message for a first save that fails names a temporary file
+    # The app writes the text to a file with a long made-up name first. The system's own message names that one, which the
+    # user has never seen.
+    Scenario: The message for a first save that fails names .swiftformat too, which isn't there yet
       Given a project with the file "A.swift":
         """
         let a = 1
@@ -281,15 +285,15 @@ Feature: Saving the .swiftformat file
       And the project's folder can't be written to
       When the option "indent" is set to "2"
       And the changes are saved
-      Then the save fails, with a message that names the file ".swiftformat.*.tmp"
+      Then the save fails, with a message that names the file ".swiftformat"
       And the project's files are "A.swift"
       And there are unsaved changes
 
-    # Locked is a checkbox in Finder's Get Info window. Each further try can leave two more files. The backup is locked
-    # too, so it has to be unlocked before it can be deleted. Should a save that fails clean up after itself?
+    # Locked is a checkbox in Finder's Get Info window. Each further try can leave one more backup. It is locked too, so
+    # it has to be unlocked before it can be deleted. Should a save that fails take its backup away again?
     # https://github.com/Joseph-Cursio/SwiftFormatRuleStudio/issues/96
     @undecided
-    Scenario: A save over a locked file fails, and leaves a backup and a temporary file in the project
+    Scenario: A save over a locked file fails, and leaves a backup in the project
       Given a project with the file ".swiftformat":
         """
         --indent 4
@@ -302,5 +306,5 @@ Feature: Saving the .swiftformat file
         """
         --indent 4
         """
-      And the project's files, with * for what differs each time, are ".swiftformat, .swiftformat.*.backup, .swiftformat.*.tmp"
+      And the project's files, with * for what differs each time, are ".swiftformat, .swiftformat.*.backup"
       And there are unsaved changes
